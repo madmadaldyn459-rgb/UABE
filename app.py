@@ -420,10 +420,14 @@ def download_dump():
         obj = find_obj(env, pid)
         if obj is None: raise ValueError("PathID غير موجود.")
         folder = workspace()
-        output = _export_object(obj, 'json', folder)
-        return send_file(output, as_attachment=True, download_name=output.name, mimetype="application/json")
+        fmt = request.form.get('format', 'json').lower()
+        if fmt not in ('json', 'txt'):
+            raise ValueError('اختر TXT أو JSON.')
+        output = _export_object(obj, fmt, folder)
+        mime = 'text/plain; charset=utf-8' if fmt == 'txt' else 'application/json'
+        return send_file(output, as_attachment=True, download_name=output.name, mimetype=mime)
     except Exception as exc:
-        flash("تعذر استخراج JSON: " + str(exc)[:300], "error")
+        flash("تعذر استخراج العنصر: " + str(exc)[:300], "error")
         return redirect(url_for("dashboard"))
 
 @app.post("/download-current")

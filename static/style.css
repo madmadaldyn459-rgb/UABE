@@ -57,3 +57,65 @@ textarea.code{font-family:ui-monospace,Consolas,monospace;direction:ltr;text-ali
  .btn,.swatch{transition:none}
 }
 @media(prefers-reduced-motion:reduce){body:before,.orb,.progressline{animation:none!important}}
+
+/* CHIKO UABE — calm, accessible workspace refresh */
+:root{--bg:#0b1220;--panel:#121d30;--line:#263750;--txt:#edf3fb;--muted:#a5b4c9;--blue:#4d91ff;--good:#55d6a0}
+html{scroll-behavior:smooth}
+body{background:#0b1220;font-size:15px;line-height:1.65}
+body:before{opacity:.28;animation:none;background:radial-gradient(ellipse at 12% 8%,#183c6955,transparent 42%),radial-gradient(ellipse at 88% 20%,#33265a44,transparent 40%)}
+body:after{opacity:.07;background-size:72px 72px}
+#particles{opacity:.12}
+.wrap{width:min(1080px,calc(100% - 28px));margin:22px auto 54px}
+.glass{background:#121d30;border:1px solid #293b55;border-radius:18px;box-shadow:0 12px 32px #0002;backdrop-filter:none;-webkit-backdrop-filter:none}
+.topbar{padding:14px 0 18px;border-bottom:1px solid #263750;margin-bottom:18px}
+.logo{width:46px;height:46px;border-radius:13px;box-shadow:none;background:#2459a4}
+.eyebrow{color:#8bbcff;letter-spacing:1px;font-size:11px}
+h1{font-size:clamp(24px,4vw,32px)}h2{font-size:21px}h3{font-size:16px}
+.muted{color:#a5b4c9;line-height:1.75}
+.btn{background:#2868c7;border-radius:11px;box-shadow:none;min-height:42px;transition:background .15s ease}
+.btn:hover{transform:none;filter:none;background:#3479df}
+.btn.secondary{background:#1a2a41;border-color:#344b69;color:#dce8f8}
+input,select,textarea{background:#0b1627;border:1px solid #344963;border-radius:10px;min-height:46px;color:#edf3fb}
+input[type=file]{padding:9px;background:#0e1a2c}
+input[type=file]::file-selector-button{border:0;border-radius:8px;padding:8px 12px;margin-left:10px;background:#243d5e;color:#e5efff;font-weight:700}
+label{color:#d4e0f0;margin-bottom:7px}
+.card{padding:22px;margin-top:16px}
+.status-grid{gap:10px}.stat{background:#142238;border:1px solid #2b405b;border-radius:14px;padding:14px 16px}.stat strong{font-size:22px}.stat span{font-size:12px}
+.upload-card{border-color:#36577d}.step-icon{background:#1c3657;border-color:#36577d;color:#bcd9ff}
+.tip{background:#142944;border-color:#2c4c70;color:#c7d8ed;border-radius:12px}
+.section-title{margin:28px 2px 12px}.section-title h2{margin:4px 0}
+.tool-group{margin-top:10px;border-radius:15px;background:#121d30;border-color:#2b3d56;content-visibility:visible}
+.tool-group>summary{min-height:72px;padding:14px 17px;gap:12px}
+.tool-group>summary:hover{background:#17263b}
+.group-symbol{width:40px;height:40px;flex-basis:40px;border-radius:11px;background:#1b3555;border:1px solid #36577d;color:#c5e0ff;font-size:20px}
+.group-copy b{font-size:16px}.group-copy small{font-size:12px;color:#a5b4c9}
+.chevron{font-size:20px;color:#a9caff}
+.group-content{padding:0 15px 16px;border-top:1px solid #293b55}
+.group-content:has(.tool-card){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+.tool-card{margin-top:14px;padding:16px;background:#0f1a2b;border:1px solid #293d58;border-radius:13px;min-width:0}
+.tool-card h3{margin-bottom:6px;color:#f1f6ff}.tool-card p{font-size:13px;margin-bottom:12px}
+.tool-card form{margin-top:8px}.tool-card .btn{min-height:43px}
+.formgrid{gap:12px}.actions{gap:8px}
+.tablebox{border-color:#2b3d56;border-radius:12px}table{min-width:580px}th{background:#17263b;color:#b9d5fb}th,td{border-bottom-color:#263750;padding:12px}
+.pill{background:#1b3555;border-color:#36577d;color:#c4dcff}
+.flash{border-radius:12px}
+.footer{color:#879ab4;line-height:1.8}
+.palette{gap:7px}.swatch{border-radius:9px}
+textarea.code{min-height:56vh;background:#081321;border-color:#344963;border-radius:12px;font-size:14px}
+@media(max-width:720px){
+ .wrap{width:calc(100% - 20px);margin:12px auto 36px}
+ .topbar{align-items:flex-start}.topbar form{width:100%}.topbar form .btn{width:100%}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .stat{padding:12px}.stat strong{font-size:18px}.filename{font-size:13px!important}
+ .card{padding:15px}.section-head{margin-bottom:12px}
+ .upload-card form{grid-template-columns:1fr}.primary-action{width:100%}
+ .group-content:has(.tool-card){grid-template-columns:1fr;padding:0 10px 12px;gap:0}
+ .tool-group>summary{padding:13px 12px;min-height:68px}
+ .group-copy b{font-size:15px}.group-copy small{font-size:11px}
+ .tool-card{padding:14px;margin-top:11px}
+ .tool-card .btn,.tool-card form .btn{width:100%}
+ .actions .btn{flex:1}
+ .tablebox{margin-top:10px}
+}
+@media(max-width:390px){.grid{grid-template-columns:1fr}.brand{gap:10px}.logo{width:42px;height:42px}.section-head h2{font-size:18px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}

@@ -39,3 +39,11 @@ document.addEventListener('submit',e=>{const b=e.target.querySelector('button[ty
  const palette=document.getElementById('rgbPalette');
  if(palette){const frag=document.createDocumentFragment();colors.forEach(([name,hex])=>{const b=document.createElement('button');b.type='button';b.className='swatch';b.title=`${name} #${hex}`;b.style.background='#'+hex;b.setAttribute('aria-label',name);b.addEventListener('click',()=>{const r=parseInt(hex.slice(0,2),16),g=parseInt(hex.slice(2,4),16),bl=parseInt(hex.slice(4,6),16);document.getElementById('rgbHex').value='#'+hex;document.getElementById('rgbRgb').value=`${r}, ${g}, ${bl}`;document.getElementById('rgbRgba').value=`${r}, ${g}, ${bl}, 1`;});frag.appendChild(b);});palette.appendChild(frag);}
 })();
+
+// Keep tool navigation simple: only one section expanded at a time.
+document.addEventListener('DOMContentLoaded',()=>{
+ const groups=[...document.querySelectorAll('.tool-group')];
+ groups.forEach(group=>group.addEventListener('toggle',()=>{
+  if(group.open) groups.forEach(other=>{if(other!==group) other.open=false;});
+ }));
+});

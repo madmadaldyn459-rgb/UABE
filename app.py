@@ -45,7 +45,8 @@ def _export_object(obj, fmt, out):
         content=val.decode('utf-8','replace') if isinstance(val,bytes) else str(val)
     else:
         data=obj.parse_as_dict()
-        if not isinstance(data,dict): raise ValueError('هذا العنصر لا يمكن تصديره كـ JSON object.')
+        if not isinstance(data,dict): raise ValueError('هذا العنصر لا يمكن تصديره كبيانات قابلة للتحويل.')
+        # For non-TextAsset objects, TXT is a plain-text file containing the same readable JSON structure.
         content=json.dumps(data,ensure_ascii=False,indent=4,default=str)
     path=Path(out)/f'CHIKO_{pid}_{_clean_name(name)}.{fmt}'
     path.write_text(content,encoding='utf-8'); return path
@@ -54,6 +55,7 @@ def _patch_object(obj, content, fmt, filename='replacement'):
     typ=type_name(obj)
     if fmt=='txt' and typ=='TextAsset':
         asset=obj.parse_as_object(); asset.m_Script=content; asset.save(); return
+    # TXT for Unity object types other than TextAsset contains JSON-formatted plain text.
     try: data=json.loads(content)
     except json.JSONDecodeError as e: raise ValueError(f'{filename}: JSON غير صالح عند السطر {e.lineno}: {e.msg}')
     if not isinstance(data,dict): raise ValueError('يجب أن يكون JSON من نوع object.')
@@ -274,21 +276,22 @@ def object_view(path_id):
         if obj is None:
             raise ValueError("PathID غير موجود.")
         typ = type_name(obj)
+        data = obj.parse_as_dict()
+        if not isinstance(data, dict):
+            raise ValueError("هذا النوع لا يرجع بيانات قابلة للتحرير.")
+        edit_text_json = json.dumps(data, ensure_ascii=False, indent=2, default=str)
+        edit_text_txt = edit_text_json
+        edit_format = "json"
         if typ == "TextAsset":
             asset = obj.parse_as_object()
             value = getattr(asset, "m_Script", None)
             if value is None:
                 raise ValueError("m_Script غير موجود في TextAsset.")
-            edit_text = value.decode("utf-8", "replace") if isinstance(value, bytes) else str(value)
+            edit_text_txt = value.decode("utf-8", "replace") if isinstance(value, bytes) else str(value)
             edit_format = "txt"
-        else:
-            data = obj.parse_as_dict()
-            if not isinstance(data, dict):
-                raise ValueError("هذا النوع لا يرجع JSON object قابلاً للتحرير.")
-            edit_text = json.dumps(data, ensure_ascii=False, indent=2, default=str)
-            edit_format = "json"
         return render_template("object.html", path_id=path_id, typ=typ,
-            name=obj_name(obj), edit_text=edit_text, edit_format=edit_format,
+            name=obj_name(obj), edit_text=edit_text_txt if edit_format == "txt" else edit_text_json,
+            edit_text_json=edit_text_json, edit_text_txt=edit_text_txt, edit_format=edit_format,
             csrf=session.get("csrf"))
     except Exception as exc:
         flash(str(exc)[:350], "error")
@@ -305,16 +308,15 @@ def edit_object(path_id):
             raise ValueError("PathID غير موجود.")
         edit_format = request.form.get("format", "json").lower()
         edit_text = request.form.get("edit_data", "")
-        if edit_format == "txt":
-            if type_name(obj) != "TextAsset":
-                raise ValueError("صيغة TXT متاحة لتحرير عناصر TextAsset فقط.")
+        if edit_format == "txt" and type_name(obj) == "TextAsset":
             asset = obj.parse_as_object()
             asset.m_Script = edit_text
             asset.save()
-        elif edit_format == "json":
+        elif edit_format in ("txt", "json"):
+            # TXT is raw script text for TextAsset; for other Unity types it is JSON text saved as .txt.
             data = json.loads(edit_text)
             if not isinstance(data, dict):
-                raise ValueError("يجب أن تكون بيانات JSON من نوع object.")
+                raise ValueError("يجب أن يحتوي TXT/JSON على بنية object صالحة لهذا النوع.")
             obj.patch(data)
         else:
             raise ValueError("اختر صيغة TXT أو JSON.")

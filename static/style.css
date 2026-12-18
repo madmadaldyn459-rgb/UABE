@@ -45,3 +45,15 @@ textarea.code{font-family:ui-monospace,Consolas,monospace;direction:ltr;text-ali
 .tool-card form{margin-top:8px}.form-end{display:flex;align-items:end}
 .tool-card .btn{min-height:43px}.pager{margin-top:14px}
 @media(max-width:650px){.upload-card form{grid-template-columns:1fr}.primary-action{width:100%}.tool-group>summary{padding:15px 13px;gap:10px}.group-symbol{width:40px;height:40px;flex-basis:40px}.group-copy b{font-size:15px}.group-copy small{font-size:11px}.group-content{padding:0 10px 12px}.tool-card{padding:13px}.section-head{gap:8px}}
+
+/* Performance tuning for mid-range phones */
+.glass{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.tool-group{content-visibility:auto;contain-intrinsic-size:1px 180px}
+@media(max-width:760px){
+ .glass{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(16,24,47,.94)}
+ body:before{animation-duration:34s;opacity:.75}
+ body:after{opacity:.12;background-size:64px 64px}
+ #particles{opacity:.28}
+ .btn,.swatch{transition:none}
+}
+@media(prefers-reduced-motion:reduce){body:before,.orb,.progressline{animation:none!important}}

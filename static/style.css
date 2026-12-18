@@ -20,3 +20,15 @@ input,select,textarea{width:100%;min-width:0;min-height:46px;padding:12px 14px;b
 @media(max-width:760px){.wrap{width:calc(100% - 20px);margin:13px auto 38px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stat{padding:12px}.stat strong{font-size:18px}.filename{font-size:12px!important}.card{padding:15px}.topbar{align-items:flex-start}.topbar form{width:100%}.topbar form .btn{width:100%}.upload-card form,.formgrid,.bulk-actions-grid{grid-template-columns:1fr}.primary-action{width:100%}.group-content:has(.tool-card){grid-template-columns:1fr;padding:0 10px 12px;gap:0}.tool-group>summary{padding:14px 12px;min-height:72px;gap:11px}.group-symbol{width:41px;height:41px;flex-basis:41px;font-size:20px}.group-copy b{font-size:15px}.group-copy small{font-size:11px}.group-content{padding:0 10px 12px}.tool-card{padding:14px;margin-top:11px}.tool-card .btn,.tool-card form .btn{width:100%}.section-head{gap:8px}.bulk-head{align-items:flex-start;flex-direction:column}.path-dialog{padding:15px}.dialog-actions{gap:10px}.actions .btn{flex:1}.palette{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(max-width:410px){.grid{grid-template-columns:1fr}.brand{gap:10px}.logo{width:45px;height:45px}.section-head h2{font-size:19px}.btn{padding:11px 13px;font-size:13px}.login-card{padding:23px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Language selector */
+.language-bar{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-bottom:16px;position:relative;z-index:2;flex-wrap:wrap}
+.language-bar label{font-size:13px;color:var(--muted,#a9b8d0);font-weight:700}
+.language-bar select{min-width:145px;max-width:100%;padding:10px 13px;border-radius:12px;border:1px solid rgba(140,180,230,.28);background:rgba(10,22,43,.88);color:inherit;font:inherit;cursor:pointer}
+.language-bar.compact{margin:0 0 12px auto}
+html[dir="ltr"] .language-bar.compact{margin:0 auto 12px 0}
+html[dir="ltr"] body{text-align:left}
+html[dir="ltr"] .topbar,html[dir="ltr"] .row{direction:ltr}
+html[dir="ltr"] .login-card{text-align:left}
+html[dir="ltr"] .login-card .brand{direction:ltr}
+html[dir="ltr"] input,html[dir="ltr"] textarea,html[dir="ltr"] select{text-align:left}

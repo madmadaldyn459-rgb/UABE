@@ -1,0 +1,18 @@
+(() => {
+ const c=document.getElementById('particles'); if(!c) return;
+ const ctx=c.getContext('2d'); let w,h,dots=[];
+ function resize(){w=c.width=innerWidth*devicePixelRatio;h=c.height=innerHeight*devicePixelRatio;c.style.width=innerWidth+'px';c.style.height=innerHeight+'px';dots=Array.from({length:Math.min(65,Math.floor(innerWidth/17))},()=>({x:Math.random()*w,y:Math.random()*h,vx:(Math.random()-.5)*.22*devicePixelRatio,vy:(Math.random()-.5)*.22*devicePixelRatio,r:(Math.random()*1.5+.4)*devicePixelRatio}));}
+ function draw(){ctx.clearRect(0,0,w,h);for(let i=0;i<dots.length;i++){let a=dots[i];a.x+=a.vx;a.y+=a.vy;if(a.x<0||a.x>w)a.vx*=-1;if(a.y<0||a.y>h)a.vy*=-1;ctx.beginPath();ctx.arc(a.x,a.y,a.r,0,Math.PI*2);ctx.fillStyle='#8fcaff';ctx.fill();for(let j=i+1;j<dots.length;j++){let b=dots[j],dx=a.x-b.x,dy=a.y-b.y,dist=Math.hypot(dx,dy);if(dist<115*devicePixelRatio){ctx.strokeStyle=`rgba(94,155,255,${(1-dist/(115*devicePixelRatio))*.12})`;ctx.lineWidth=devicePixelRatio;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}}}requestAnimationFrame(draw);}
+ resize();addEventListener('resize',resize);draw();
+})();
+function togglePassword(){const p=document.getElementById('password');const b=document.getElementById('togglePass');if(!p)return;p.type=p.type==='password'?'text':'password';b.textContent=p.type==='password'?'إظهار':'إخفاء';}
+document.addEventListener('submit',e=>{const b=e.target.querySelector('button[type=submit],button:not([type])');if(b&&!b.dataset.noLoading){b.dataset.original=b.innerHTML;b.innerHTML='جارٍ التنفيذ…';b.disabled=true;}});
+// Bot-equivalent RGB palette and batch-scope helper.
+(() => {
+ const colors=[['أحمر','FF0000'],['أخضر','00FF00'],['أزرق','0000FF'],['أصفر','FFFF00'],['سماوي','00FFFF'],['أرجواني','FF00FF'],['أبيض','FFFFFF'],['أسود','000000'],['برتقالي','FFA500'],['وردي','FFC0CB'],['بنفسجي','800080'],['بني','A52A2A'],['رمادي','808080'],['فضي','C0C0C0'],['ذهبي','FFD700'],['ليموني','BFFF00'],['أخضر داكن','006400'],['أخضر فاتح','90EE90'],['أزرق داكن','00008B'],['أزرق فاتح','ADD8E6'],['كحلي','000080'],['تركوازي','40E0D0'],['نيلي','4B0082'],['لافندر','E6E6FA'],['مرجاني','FF7F50'],['سلموني','FA8072'],['قرمزي','DC143C'],['عنابي','800000'],['بيج','F5F5DC'],['عاجي','FFFFF0'],['كاكي','F0E68C'],['زيتوني','808000'],['نعناعي','98FF98'],['زمردي','50C878'],['فيروزي','30D5C8'],['أزرق سماوي','87CEEB'],['ليلكي','C8A2C8'],['موف','E0B0FF'],['فوشيا','FF00FF'],['خوخي','FFE5B4'],['كرزي','DE3163'],['شوكولاتي','7B3F00'],['قمحي','F5DEB3'],['ثلجي','F0FFFF'],['أزرق ملكي','4169E1'],['أخضر بحري','2E8B57'],['أحمر طوبي','B22222'],['أصفر ليموني','FFFACD']];
+ const palette=document.getElementById('rgbPalette');
+ if(palette){colors.forEach(([name,hex])=>{const b=document.createElement('button');b.type='button';b.className='swatch';b.title=`${name} #${hex}`;b.style.background='#'+hex;b.setAttribute('aria-label',name);b.addEventListener('click',()=>{const r=parseInt(hex.slice(0,2),16),g=parseInt(hex.slice(2,4),16),bl=parseInt(hex.slice(4,6),16);document.getElementById('rgbHex').value='#'+hex;document.getElementById('rgbRgb').value=`${r}, ${g}, ${bl}`;document.getElementById('rgbRgba').value=`${r}, ${g}, ${bl}, 1`;});palette.appendChild(b);});}
+ const scope=document.getElementById('batchScope'),ids=document.getElementById('batchIds'),value=document.getElementById('batchValue');
+ function update(){if(!scope)return;const v=scope.value;ids.style.display=v==='ids'?'block':'none';ids.required=v==='ids';value.style.display=(v==='type'||v==='name')?'block':'none';value.required=v==='type'||v==='name';}
+ if(scope){scope.addEventListener('change',update);update();}
+})();

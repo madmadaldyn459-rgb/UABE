@@ -4,8 +4,15 @@ from functools import wraps
 import ArisuFxPy
 from flask import Flask, request, redirect, url_for, session, flash, render_template, send_file, abort
 from werkzeug.utils import secure_filename
+from werkzeug.routing import BaseConverter
+
+class SignedIntConverter(BaseConverter):
+    regex = r"-?\d+"
+    def to_python(self, value): return int(value)
+    def to_url(self, value): return str(int(value))
 
 app = Flask(__name__)
+app.url_map.converters["signed_int"] = SignedIntConverter
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 app.config.update(
     MAX_CONTENT_LENGTH=100 * 1024 * 1024,
@@ -258,7 +265,7 @@ def upload():
     flash(f"تمت قراءة الملف بنجاح — {count} كائن.", "success")
     return redirect(url_for("dashboard"))
 
-@app.route("/object/<int:path_id>")
+@app.route("/object/<signed_int:path_id>")
 @login_required
 def object_view(path_id):
     try:
@@ -266,17 +273,28 @@ def object_view(path_id):
         obj = find_obj(env, path_id)
         if obj is None:
             raise ValueError("PathID غير موجود.")
-        data = obj.parse_as_dict()
-        if not isinstance(data, dict):
-            raise ValueError("هذا النوع لا يرجع JSON object قابلاً للتحرير.")
-        return render_template("object.html", path_id=path_id, typ=type_name(obj),
-            name=obj_name(obj), json_text=json.dumps(data, ensure_ascii=False, indent=2, default=str),
+        typ = type_name(obj)
+        if typ == "TextAsset":
+            asset = obj.parse_as_object()
+            value = getattr(asset, "m_Script", None)
+            if value is None:
+                raise ValueError("m_Script غير موجود في TextAsset.")
+            edit_text = value.decode("utf-8", "replace") if isinstance(value, bytes) else str(value)
+            edit_format = "txt"
+        else:
+            data = obj.parse_as_dict()
+            if not isinstance(data, dict):
+                raise ValueError("هذا النوع لا يرجع JSON object قابلاً للتحرير.")
+            edit_text = json.dumps(data, ensure_ascii=False, indent=2, default=str)
+            edit_format = "json"
+        return render_template("object.html", path_id=path_id, typ=typ,
+            name=obj_name(obj), edit_text=edit_text, edit_format=edit_format,
             csrf=session.get("csrf"))
     except Exception as exc:
         flash(str(exc)[:350], "error")
         return redirect(url_for("dashboard"))
 
-@app.post("/object/<int:path_id>/edit")
+@app.post("/object/<signed_int:path_id>/edit")
 @login_required
 def edit_object(path_id):
     require_csrf()
@@ -285,10 +303,21 @@ def edit_object(path_id):
         obj = find_obj(env, path_id)
         if obj is None:
             raise ValueError("PathID غير موجود.")
-        data = json.loads(request.form.get("json_data", ""))
-        if not isinstance(data, dict):
-            raise ValueError("يجب أن تكون بيانات JSON من نوع object.")
-        obj.patch(data)
+        edit_format = request.form.get("format", "json").lower()
+        edit_text = request.form.get("edit_data", "")
+        if edit_format == "txt":
+            if type_name(obj) != "TextAsset":
+                raise ValueError("صيغة TXT متاحة لتحرير عناصر TextAsset فقط.")
+            asset = obj.parse_as_object()
+            asset.m_Script = edit_text
+            asset.save()
+        elif edit_format == "json":
+            data = json.loads(edit_text)
+            if not isinstance(data, dict):
+                raise ValueError("يجب أن تكون بيانات JSON من نوع object.")
+            obj.patch(data)
+        else:
+            raise ValueError("اختر صيغة TXT أو JSON.")
         folder = workspace()
         source = current_file()
         output = folder / f"{source.stem}_EDITED{source.suffix}"
@@ -590,6 +619,26 @@ def set_packer():
     if p not in PACKERS: flash('طريقة الضغط غير معروفة.','error')
     else: session['packer']=p; record('طريقة الحفظ التالية: '+p,'success'); flash('تم اختيار طريقة الحفظ: '+p,'success')
     return redirect(url_for('dashboard'))
+
+@app.post("/compress-current")
+@login_required
+def compress_current():
+    require_csrf()
+    try:
+        env = load_env()
+        source = current_file()
+        if not source:
+            raise ValueError("ارفع ملف Unity أولاً.")
+        packer = session.get("packer", "original")
+        output = workspace() / f"{source.stem}_{packer.upper()}_COMPRESSED{source.suffix}"
+        save_env_packed(env, output, packer)
+        session["filename"] = output.name
+        record(f"تم حفظ نسخة بطريقة الضغط {packer}.", "success")
+        flash(f"تم إنشاء نسخة جديدة بطريقة {packer}. يمكنك تنزيلها الآن.", "success")
+    except Exception as exc:
+        flash("فشل الضغط والحفظ: " + str(exc)[:350], "error")
+    return redirect(url_for("dashboard"))
+
 
 @app.post("/logout")
 @login_required

@@ -1,231 +1,596 @@
-import os
-import json
-import secrets
-import shutil
+import os, json, secrets, shutil, time, re, zipfile, io
 from pathlib import Path
 from functools import wraps
-
 import ArisuFxPy
-from flask import Flask, request, redirect, url_for, session, flash, render_template_string, send_file
+from flask import Flask, request, redirect, url_for, session, flash, render_template, send_file, abort
 from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
-app.config["MAX_CONTENT_LENGTH"] = 100 * 1024 * 1024
+app.config.update(
+    MAX_CONTENT_LENGTH=100 * 1024 * 1024,
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "true").lower() == "true",
+    PERMANENT_SESSION_LIFETIME=60 * 60 * 8,
+)
+SITE_PASSWORD = os.environ.get("SITE_PASSWORD", "")
+ROOT = Path(os.environ.get("UPLOAD_DIR", "/tmp/chiko_uabe_workspaces"))
+ROOT.mkdir(parents=True, exist_ok=True)
+ALLOWED = {".assets", ".bundle", ".assetbundle", ".ab"}
+MAX_BATCH = 200
+PAGE_SIZE = 100
 
-SITE_PASSWORD = os.environ.get("SITE_PASSWORD")
-UPLOAD_ROOT = Path(os.environ.get("UPLOAD_DIR", "/tmp/chiko_uabe_uploads"))
-UPLOAD_ROOT.mkdir(parents=True, exist_ok=True)
 
-LOGIN_PAGE = """
-<!doctype html><html lang="ar" dir="rtl"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CHIKO UABE - دخول</title>
-<style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1020;color:#eef2ff;font-family:Arial;padding:20px}
-.panel{width:min(440px,100%);background:#151d33;border:1px solid #293653;border-radius:20px;padding:28px;box-shadow:0 18px 60px #0006}
-h1{margin:0 0 8px}p{color:#aab6d3;line-height:1.7}input,button{width:100%;padding:14px;border-radius:11px;font-size:16px}
-input{background:#0d1427;border:1px solid #344363;color:white;margin:12px 0}button{background:#6d5dfc;color:white;border:0;font-weight:bold;cursor:pointer}
-.error{color:#ff9b9b}
-</style></head><body><main class="panel"><h1>CHIKO UABE</h1>
-<p>أدخل كلمة المرور للمتابعة إلى مساحة العمل.</p>
-{% for message in get_flashed_messages() %}<p class="error">{{ message }}</p>{% endfor %}
-<form method="post"><input type="password" name="password" placeholder="كلمة المرور" required autofocus>
-<button>دخول</button></form></main></body></html>
-"""
+PACKERS = ('original','lzma','lz4','lz4hc','none')
+def save_env_packed(env, output, packer='original'):
+    if packer not in PACKERS: raise ValueError('طريقة الضغط غير معروفة.')
+    raw=env.file.save(packer=packer)
+    if not isinstance(raw,(bytes,bytearray)): raise TypeError('المكتبة لم تُرجع ملف Unity صالحاً.')
+    Path(output).write_bytes(raw)
 
-HOME_PAGE = """
-<!doctype html><html lang="ar" dir="rtl"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CHIKO UABE</title><style>
-*{box-sizing:border-box}body{margin:0;background:#0b1020;color:#eef2ff;font-family:Arial;padding:16px}
-.wrap{max-width:1000px;margin:22px auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-h1{margin:0;font-size:27px}.muted{color:#aab6d3;line-height:1.7}
-.card{background:#151d33;border:1px solid #293653;border-radius:18px;padding:18px;margin-top:16px;overflow:hidden}
-input[type=file],input[type=text],select{display:block;width:100%;padding:13px;background:#0d1427;border:1px solid #405174;border-radius:11px;color:white;margin:10px 0}
-button,.link{display:inline-block;padding:12px 17px;border-radius:10px;border:0;background:#6d5dfc;color:white;text-decoration:none;font-weight:bold;cursor:pointer}
-.logout{background:#303c59}.notice{color:#9ff0c1}.error{color:#ff9b9b}.small{font-size:12px;color:#9eaccb;line-height:1.7}
-.toolbar{display:grid;grid-template-columns:1fr 190px;gap:10px;align-items:center;margin-top:14px}
-.stats{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
-.stat{background:#0d1427;border:1px solid #303c59;border-radius:12px;padding:10px 14px;color:#b8c5e2}
-.stat b{color:#fff;font-size:18px;margin-left:5px}
-.list{display:grid;gap:9px;margin-top:14px}
-.obj{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:12px;align-items:center;background:#0d1427;border:1px solid #293653;border-radius:12px;padding:12px}
-.num{width:34px;height:34px;border-radius:9px;background:#222e4b;display:grid;place-items:center;color:#aebce0;font-weight:bold}
-.pid{font-family:monospace;direction:ltr;text-align:right;overflow-wrap:anywhere;color:#fff;font-size:14px}
-.type{display:inline-block;background:#24204b;color:#c9c2ff;border:1px solid #494078;border-radius:20px;padding:6px 10px;font-size:12px;max-width:145px;overflow-wrap:anywhere;text-align:center}
-.empty{padding:22px;text-align:center;color:#aab6d3;background:#0d1427;border-radius:12px}
-@media(max-width:560px){.toolbar{grid-template-columns:1fr}.obj{grid-template-columns:34px minmax(0,1fr);}.type{grid-column:2;justify-self:start}.num{width:30px;height:30px}}
-</style></head><body><main class="wrap">
-<div class="top"><div><h1>CHIKO UABE</h1><div class="muted">مساحة العمل الجماعية</div></div><a class="link logout" href="/logout">تسجيل الخروج</a></div>
-{% for category, message in get_flashed_messages(with_categories=true) %}
-<p class="{{ 'error' if category == 'error' else 'notice' }}">{{ message }}</p>{% endfor %}
-<section class="card"><h2>1. رفع ملف Unity</h2>
-<p class="muted">ارفع الملف الذي تريد قراءته. سيحاول الموقع فتحه مباشرة بواسطة ArisuFxPy.</p>
-<form action="/upload" method="post" enctype="multipart/form-data">
-<input type="file" name="file" required>
-<button type="submit">رفع وقراءة الملف</button></form>
-<p class="small">الحد الأقصى 100 ميغابايت. الملفات تحفظ مؤقتاً على الخادم.</p></section>
-{% if filename %}
-<section class="card"><h2>2. قائمة الكائنات</h2>
-<p class="notice">تمت قراءة الملف بنجاح: {{ filename }}</p>
-<div class="stats"><div class="stat"><b>{{ total }}</b>كائن</div><div class="stat"><b>{{ shown }}</b>معروض</div></div>
-<div class="toolbar">
-<input id="searchBox" type="text" placeholder="ابحث بواسطة PathID أو Type..." oninput="filterObjects()">
-<select id="sortBox" onchange="sortObjects()">
-<option value="original">الترتيب الأصلي</option>
-<option value="pid-asc">PathID تصاعدياً</option>
-<option value="pid-desc">PathID تنازلياً</option>
-<option value="type">حسب Type</option>
-</select></div>
-<div id="objectList" class="list">
-{% for obj in objects %}<div class="obj" data-pid="{{ obj.path_id }}" data-type="{{ obj.type_name|lower }}" data-index="{{ loop.index0 }}">
-<div class="num">{{ loop.index }}</div><div><div class="small">PathID</div><div class="pid">{{ obj.path_id }}</div></div>
-<div class="type">{{ obj.type_name }}</div></div>{% endfor %}
-</div>
-<div id="noResults" class="empty" style="display:none">لا توجد نتائج مطابقة للبحث.</div>
-<p class="small">يمكنك البحث عن PathID أو اسم Type، أو تغيير طريقة الترتيب من القائمة.</p>
-</section>
-<section class="card"><h2>3. استخراج بيانات كائن</h2>
-<form action="/dump" method="post"><label>أدخل PathID</label>
-<input type="text" name="path_id" inputmode="numeric" placeholder="مثال: 123456789" required>
-<button type="submit">تحميل JSON</button></form></section>
-{% endif %}
-<section class="card"><h2>حول المحرك</h2><p class="muted">يستخدم الموقع مكتبة ArisuFxPy 1.25.7. هذه المرحلة تدعم قراءة قائمة الكائنات واستخراج Dump؛ وظائف التعديل والاستبدال والحفظ ستضاف بعد اختبار القراءة.</p></section>
-</main>
-<script>
-function filterObjects(){
- const q=document.getElementById('searchBox').value.trim().toLowerCase();
- let visible=0;
- document.querySelectorAll('.obj').forEach(el=>{
-  const ok=el.dataset.pid.toLowerCase().includes(q)||el.dataset.type.includes(q);
-  el.style.display=ok?'grid':'none'; if(ok) visible++;
- });
- document.getElementById('noResults').style.display=visible?'none':'block';
-}
-function sortObjects(){
- const box=document.getElementById('objectList');
- const items=[...box.querySelectorAll('.obj')];
- const mode=document.getElementById('sortBox').value;
- items.sort((a,b)=>{
-  if(mode==='pid-asc') return BigInt(a.dataset.pid)<BigInt(b.dataset.pid)?-1:BigInt(a.dataset.pid)>BigInt(b.dataset.pid)?1:0;
-  if(mode==='pid-desc') return BigInt(a.dataset.pid)>BigInt(b.dataset.pid)?-1:BigInt(a.dataset.pid)<BigInt(b.dataset.pid)?1:0;
-  if(mode==='type') return a.dataset.type.localeCompare(b.dataset.type);
-  return Number(a.dataset.index)-Number(b.dataset.index);
- });
- items.forEach(el=>box.appendChild(el));
-}
-</script></body></html>
-"""
+def _clean_name(s): return re.sub(r'[^A-Za-z0-9._-]+','_',str(s))[:80] or 'object'
+def _export_object(obj, fmt, out):
+    typ=type_name(obj); pid=int(obj.path_id); name=obj_name(obj)
+    if fmt=='txt' and typ=='TextAsset':
+        asset=obj.parse_as_object(); val=getattr(asset,'m_Script',None)
+        if val is None: raise ValueError('m_Script غير موجود في TextAsset.')
+        content=val.decode('utf-8','replace') if isinstance(val,bytes) else str(val)
+    else:
+        data=obj.parse_as_dict()
+        if not isinstance(data,dict): raise ValueError('هذا العنصر لا يمكن تصديره كـ JSON object.')
+        content=json.dumps(data,ensure_ascii=False,indent=4,default=str)
+    path=Path(out)/f'CHIKO_{pid}_{_clean_name(name)}.{fmt}'
+    path.write_text(content,encoding='utf-8'); return path
+
+def _patch_object(obj, content, fmt, filename='replacement'):
+    typ=type_name(obj)
+    if fmt=='txt' and typ=='TextAsset':
+        asset=obj.parse_as_object(); asset.m_Script=content; asset.save(); return
+    try: data=json.loads(content)
+    except json.JSONDecodeError as e: raise ValueError(f'{filename}: JSON غير صالح عند السطر {e.lineno}: {e.msg}')
+    if not isinstance(data,dict): raise ValueError('يجب أن يكون JSON من نوع object.')
+    obj.patch(data)
+
+def _parse_ids(s):
+    ids=[]
+    for x in re.split(r'[\s,;]+',(s or '').strip()):
+        if x:
+            n=int(x)
+            if n not in ids: ids.append(n)
+    if not ids or len(ids)>MAX_BATCH: raise ValueError(f'أدخل من 1 إلى {MAX_BATCH} PathID.')
+    return ids
+
+def _false_true(v):
+    n=0
+    if isinstance(v,dict):
+        for k,x in list(v.items()):
+            if x is False: v[k]=True; n+=1
+            elif isinstance(x,str) and x.casefold()=='false': v[k]='true'; n+=1
+            else: n+=_false_true(x)
+    elif isinstance(v,list):
+        for i,x in enumerate(v):
+            if x is False: v[i]=True; n+=1
+            elif isinstance(x,str) and x.casefold()=='false': v[i]='true'; n+=1
+            else: n+=_false_true(x)
+    return n
+AVATAR_BONE_REPLACEMENTS={-9165109095992080675:{'bone_Head':'bone_Neck','bone_Hips_Dummy':'bone_Head','bone_Spine':'bone_Head','bone_Spine1':'bone_Head'},2680591970127643204:{'bone_Head':'bone_Neck','bone_Spine':'bone_Head','bone_Spine1':'bone_Head'}}
+def _replace_bones(v,mapping,counts):
+    if isinstance(v,dict):
+        for k,x in list(v.items()): v[k]=_replace_bones(x,mapping,counts)
+    elif isinstance(v,list):
+        for i,x in enumerate(v): v[i]=_replace_bones(x,mapping,counts)
+    elif isinstance(v,str):
+        pat=re.compile('|'.join(re.escape(k) for k in sorted(mapping,key=len,reverse=True)))
+        def sub(m): counts[m.group()]=counts.get(m.group(),0)+1; return mapping[m.group()]
+        return pat.sub(sub,v)
+    return v
+
+def workspace():
+    token = session.get("workspace")
+    if not token or not re.fullmatch(r"[a-f0-9]{48}", token):
+        return None
+    path = (ROOT / token).resolve()
+    if path.parent != ROOT.resolve() or not path.is_dir():
+        return None
+    return path
+
+def csrf_ok():
+    return bool(session.get("csrf") and secrets.compare_digest(
+        session["csrf"], request.form.get("csrf", "")))
 
 def login_required(fn):
     @wraps(fn)
-    def wrapper(*args, **kwargs):
+    def wrapped(*args, **kwargs):
         if not session.get("authenticated"):
             return redirect(url_for("login"))
         return fn(*args, **kwargs)
-    return wrapper
+    return wrapped
 
-def user_folder():
-    token = session.get("upload_token")
-    if not token:
+def require_csrf():
+    if not csrf_ok():
+        abort(400, "انتهت صلاحية الطلب. حدّث الصفحة وحاول مجدداً.")
+
+def current_file():
+    folder = workspace()
+    name = session.get("filename")
+    if not folder or not name:
         return None
-    folder = UPLOAD_ROOT / token
-    return folder if folder.exists() else None
+    path = (folder / name).resolve()
+    if path.parent != folder.resolve() or not path.is_file():
+        return None
+    return path
+
+def load_env():
+    path = current_file()
+    if not path:
+        raise ValueError("ارفع ملف Unity أولاً.")
+    return ArisuFxPy.load(str(path))
+
+def type_name(obj):
+    try:
+        return obj.type.name
+    except Exception:
+        return "Unknown"
+
+def obj_name(obj):
+    try:
+        return str(obj.peek_name() or "—")
+    except Exception:
+        return "—"
+
+def find_obj(env, pid):
+    return next((o for o in env.objects if int(o.path_id) == int(pid)), None)
+
+def save_env(env, output):
+    raw = env.file.save(packer=session.get('packer','original'))
+    if not isinstance(raw, (bytes, bytearray)):
+        raise TypeError("لم تُرجع المكتبة بيانات ملف صالحة.")
+    output.write_bytes(raw)
+
+def record(message, kind="info"):
+    history = session.get("history", [])
+    history.insert(0, {"message": str(message)[:180], "kind": kind, "time": time.strftime("%H:%M:%S")})
+    session["history"] = history[:20]
+
+@app.after_request
+def security_headers(response):
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "same-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    return response
 
 @app.route("/", methods=["GET", "POST"])
 def login():
     if session.get("authenticated"):
-        return redirect(url_for("home"))
+        return redirect(url_for("dashboard"))
+    if not session.get("csrf"):
+        session["csrf"] = secrets.token_urlsafe(24)
     if request.method == "POST":
+        require_csrf()
         if not SITE_PASSWORD:
-            flash("لم يتم ضبط SITE_PASSWORD في إعدادات الخادم.")
+            flash("لم يتم ضبط SITE_PASSWORD في إعدادات Render.", "error")
         elif secrets.compare_digest(request.form.get("password", ""), SITE_PASSWORD):
             session.clear()
             session["authenticated"] = True
-            return redirect(url_for("home"))
+            session["csrf"] = secrets.token_urlsafe(24)
+            session.permanent = True
+            return redirect(url_for("dashboard"))
         else:
-            flash("كلمة المرور غير صحيحة.")
-    return render_template_string(LOGIN_PAGE)
+            flash("كلمة المرور غير صحيحة.", "error")
+    return render_template("login.html", csrf=session["csrf"])
 
-@app.route("/home")
+@app.route("/dashboard")
 @login_required
-def home():
-    folder = user_folder()
-    filename = session.get("filename")
-    objects = []
-    total = 0
-    if folder and filename:
+def dashboard():
+    path = current_file()
+    objects, total, page, pages = [], 0, 1, 1
+    query = request.args.get("q", "").strip()[:100]
+    sort = request.args.get("sort", "original")
+    try:
+        page = max(1, int(request.args.get("page", "1")))
+    except ValueError:
+        page = 1
+    if path:
         try:
-            env = ArisuFxPy.load(str(folder / filename))
-            total = len(env.objects)
+            env = load_env()
+            all_objects = []
             for obj in env.objects:
-                objects.append({
-                    "path_id": str(obj.path_id),
-                    "type_name": getattr(getattr(obj, "type", None), "name", "Unknown")
-                })
+                pid = int(obj.path_id)
+                typ, name = type_name(obj), obj_name(obj)
+                if query and query.casefold() not in f"{pid} {typ} {name}".casefold():
+                    continue
+                all_objects.append({"path_id": pid, "type_name": typ, "name": name})
+            if sort == "path_asc":
+                all_objects.sort(key=lambda x: x["path_id"])
+            elif sort == "path_desc":
+                all_objects.sort(key=lambda x: x["path_id"], reverse=True)
+            elif sort == "type":
+                all_objects.sort(key=lambda x: (x["type_name"].casefold(), x["path_id"]))
+            elif sort == "name":
+                all_objects.sort(key=lambda x: (x["name"].casefold(), x["path_id"]))
+            total = len(all_objects)
+            pages = max(1, (total + PAGE_SIZE - 1) // PAGE_SIZE)
+            page = min(page, pages)
+            start = (page - 1) * PAGE_SIZE
+            objects = all_objects[start:start + PAGE_SIZE]
         except Exception as exc:
-            flash(f"تعذرت قراءة الملف: {str(exc)[:300]}", "error")
-            session.pop("filename", None)
-            filename = None
-    return render_template_string(HOME_PAGE, filename=filename, objects=objects, total=total, shown=len(objects))
+            flash("تعذرت قراءة قائمة الكائنات: " + str(exc)[:220], "error")
+    return render_template("dashboard.html", filename=session.get("filename"), objects=objects,
+        total=total, page=page, pages=pages, query=query, sort=sort,
+        history=session.get("history", []), csrf=session.get("csrf"),
+        current_packer=session.get("packer", "original"), session_exports=session.get("exports", []), export_items=session.get("export_items", []))
 
-@app.route("/upload", methods=["POST"])
+@app.post("/upload")
 @login_required
 def upload():
-    uploaded = request.files.get("file")
-    if not uploaded or not uploaded.filename:
-        flash("لم تختر ملفاً.", "error")
-        return redirect(url_for("home"))
-    filename = secure_filename(uploaded.filename) or "unity_file"
-    old = user_folder()
+    require_csrf()
+    f = request.files.get("file")
+    if not f or not f.filename:
+        flash("اختر ملفاً أولاً.", "error")
+        return redirect(url_for("dashboard"))
+    name = secure_filename(f.filename)
+    if not name or Path(name).suffix.lower() not in ALLOWED:
+        flash("الصيغة غير مدعومة. الصيغ المقبولة: assets / bundle / assetbundle / ab.", "error")
+        return redirect(url_for("dashboard"))
+    old = workspace()
     if old:
         shutil.rmtree(old, ignore_errors=True)
-    token = secrets.token_hex(16)
-    folder = UPLOAD_ROOT / token
+    token = secrets.token_hex(24)
+    folder = ROOT / token
     folder.mkdir(parents=True, exist_ok=True)
-    path = folder / filename
-    uploaded.save(path)
+    target = folder / name
+    f.save(target)
     try:
-        env = ArisuFxPy.load(str(path))
+        env = ArisuFxPy.load(str(target))
         count = len(env.objects)
     except Exception as exc:
         shutil.rmtree(folder, ignore_errors=True)
-        flash(f"تعذرت قراءة الملف بواسطة ArisuFxPy: {str(exc)[:500]}", "error")
-        return redirect(url_for("home"))
-    session["upload_token"] = token
-    session["filename"] = filename
-    flash(f"تمت قراءة الملف بنجاح. عدد الكائنات: {count}", "success")
-    return redirect(url_for("home"))
+        flash("فشلت قراءة الملف: " + str(exc)[:350], "error")
+        return redirect(url_for("dashboard"))
+    session["workspace"] = token
+    session["filename"] = name
+    session["history"] = []
+    session["exports"] = []
+    session["export_items"] = []
+    record(f"تم رفع {name} وقراءة {count} كائن.")
+    flash(f"تمت قراءة الملف بنجاح — {count} كائن.", "success")
+    return redirect(url_for("dashboard"))
 
-@app.route("/dump", methods=["POST"])
+@app.route("/object/<int:path_id>")
 @login_required
-def dump():
-    folder = user_folder()
-    filename = session.get("filename")
-    if not folder or not filename:
-        flash("ارفع ملف Unity أولاً.", "error")
-        return redirect(url_for("home"))
+def object_view(path_id):
     try:
-        path_id = int(request.form.get("path_id", "").strip())
-        env = ArisuFxPy.load(str(folder / filename))
-        matches = [obj for obj in env.objects if obj.path_id == path_id]
-        if not matches:
-            raise ValueError("لم يتم العثور على PathID داخل الملف.")
-        obj = matches[0]
-        data = {"PathID": obj.path_id, "Type": obj.type.name, "Data": obj.parse_as_dict()}
-        output = folder / f"dump_{path_id}.json"
-        output.write_text(json.dumps(data, ensure_ascii=False, indent=4, default=str), encoding="utf-8")
-        return send_file(output, as_attachment=True, download_name=output.name, mimetype="application/json")
-    except ValueError as exc:
-        flash(str(exc), "error")
+        env = load_env()
+        obj = find_obj(env, path_id)
+        if obj is None:
+            raise ValueError("PathID غير موجود.")
+        data = obj.parse_as_dict()
+        if not isinstance(data, dict):
+            raise ValueError("هذا النوع لا يرجع JSON object قابلاً للتحرير.")
+        return render_template("object.html", path_id=path_id, typ=type_name(obj),
+            name=obj_name(obj), json_text=json.dumps(data, ensure_ascii=False, indent=2, default=str),
+            csrf=session.get("csrf"))
     except Exception as exc:
-        flash(f"حدث خطأ أثناء استخراج Dump: {str(exc)[:500]}", "error")
-    return redirect(url_for("home"))
+        flash(str(exc)[:350], "error")
+        return redirect(url_for("dashboard"))
 
-@app.route("/logout")
+@app.post("/object/<int:path_id>/edit")
+@login_required
+def edit_object(path_id):
+    require_csrf()
+    try:
+        env = load_env()
+        obj = find_obj(env, path_id)
+        if obj is None:
+            raise ValueError("PathID غير موجود.")
+        data = json.loads(request.form.get("json_data", ""))
+        if not isinstance(data, dict):
+            raise ValueError("يجب أن تكون بيانات JSON من نوع object.")
+        obj.patch(data)
+        folder = workspace()
+        source = current_file()
+        output = folder / f"{source.stem}_EDITED{source.suffix}"
+        save_env(env, output)
+        session["filename"] = output.name
+        record(f"تم تعديل وحفظ PathID {path_id}.", "success")
+        flash("تم تطبيق التعديل وحفظ نسخة جديدة. الملف الأصلي لم يُستبدل.", "success")
+    except json.JSONDecodeError as exc:
+        flash(f"JSON غير صالح — السطر {exc.lineno}: {exc.msg}", "error")
+        return redirect(url_for("object_view", path_id=path_id))
+    except Exception as exc:
+        flash("فشل التعديل: " + str(exc)[:350], "error")
+        return redirect(url_for("object_view", path_id=path_id))
+    return redirect(url_for("dashboard"))
+
+@app.post("/replace")
+@login_required
+def replace_one():
+    require_csrf()
+    try:
+        pid = int(request.form.get("path_id", "").strip())
+        f = request.files.get("replacement")
+        if not f or not f.filename:
+            raise ValueError("اختر ملف JSON أو TXT المعدّل.")
+        env = load_env()
+        obj = find_obj(env, pid)
+        if obj is None:
+            raise ValueError("PathID غير موجود.")
+        content = f.read()
+        if len(content) > 10 * 1024 * 1024:
+            raise ValueError("ملف التعديل أكبر من 10MB.")
+        text = content.decode("utf-8-sig")
+        ext = Path(secure_filename(f.filename)).suffix.lower()
+        if ext not in (".txt", ".json"):
+            raise ValueError("ارفع ملف TXT أو JSON فقط.")
+        if ext == ".txt" and type_name(obj) == "TextAsset":
+            asset = obj.parse_as_object()
+            asset.m_Script = text
+            asset.save()
+        else:
+            data = json.loads(text)
+            if not isinstance(data, dict):
+                raise ValueError("يجب أن يحتوي الملف على JSON object.")
+            obj.patch(data)
+        folder, source = workspace(), current_file()
+        output = folder / f"{source.stem}_REPLACED_{pid}{source.suffix}"
+        save_env(env, output)
+        session["filename"] = output.name
+        record(f"تم استبدال PathID {pid}.", "success")
+        flash(f"نجح الاستبدال وحُفظت نسخة جديدة: {output.name}", "success")
+    except Exception as exc:
+        flash("تعذر الاستبدال: " + str(exc)[:350], "error")
+    return redirect(url_for("dashboard"))
+
+@app.post("/batch-replace")
+@login_required
+def batch_replace():
+    require_csrf()
+    try:
+        scope = request.form.get("scope", "ids")
+        env = load_env()
+        if scope == "ids":
+            ids = _parse_ids(request.form.get("path_ids", ""))
+        elif scope == "all":
+            ids = [int(o.path_id) for o in env.objects]
+        elif scope == "type":
+            value = request.form.get("value", "").strip().casefold()
+            if not value: raise ValueError("أدخل اسم Type.")
+            ids = [int(o.path_id) for o in env.objects if type_name(o).casefold() == value]
+        elif scope == "name":
+            value = request.form.get("value", "").strip().casefold()
+            if not value: raise ValueError("أدخل اسم Name.")
+            ids = [int(o.path_id) for o in env.objects if obj_name(o).casefold() == value]
+        else:
+            raise ValueError("نطاق التعديل غير معروف.")
+        if not ids or len(ids) > MAX_BATCH:
+            raise ValueError(f"عدد العناصر يجب أن يكون من 1 إلى {MAX_BATCH}. تم العثور على {len(ids)}.")
+        f = request.files.get("replacement")
+        if not f or not f.filename:
+            raise ValueError("اختر ملف JSON أو TXT.")
+        text = f.read().decode("utf-8-sig")
+        ext = Path(secure_filename(f.filename)).suffix.lower()
+        if ext not in (".txt", ".json"):
+            raise ValueError("ارفع ملف TXT أو JSON فقط.")
+        objects = {int(o.path_id): o for o in env.objects}
+        ok, failed = [], []
+        parsed = None
+        if ext != ".txt":
+            parsed = json.loads(text)
+            if not isinstance(parsed, dict):
+                raise ValueError("ملف JSON يجب أن يحتوي object.")
+        for pid in ids:
+            obj = objects.get(pid)
+            if obj is None:
+                failed.append(f"{pid}: غير موجود")
+                continue
+            try:
+                if ext == ".txt" and type_name(obj) == "TextAsset":
+                    asset = obj.parse_as_object()
+                    asset.m_Script = text
+                    asset.save()
+                else:
+                    data = parsed if parsed is not None else json.loads(text)
+                    if not isinstance(data, dict):
+                        raise ValueError("TXT لهذا النوع يجب أن يكون JSON object.")
+                    obj.patch(json.loads(json.dumps(data)))
+                ok.append(pid)
+            except Exception as exc:
+                failed.append(f"{pid}: {str(exc)[:120]}")
+        if not ok:
+            raise ValueError("لم ينجح استبدال أي عنصر. " + " | ".join(failed[:8]))
+        folder, source = workspace(), current_file()
+        output = folder / f"{source.stem}_BATCH_{len(ok)}{source.suffix}"
+        save_env(env, output)
+        session["filename"] = output.name
+        record(f"استبدال جماعي: {len(ok)} نجاح، {len(failed)} فشل.", "success")
+        flash(f"نجح: {len(ok)} — فشل: {len(failed)}. تم حفظ نسخة جديدة. " + " | ".join(failed[:5]), "success")
+    except Exception as exc:
+        flash("تعذر الاستبدال الجماعي: " + str(exc)[:450], "error")
+    return redirect(url_for("dashboard"))
+
+@app.post("/download-dump")
+@login_required
+def download_dump():
+    require_csrf()
+    try:
+        pid = int(request.form.get("path_id", "").strip())
+        env = load_env()
+        obj = find_obj(env, pid)
+        if obj is None: raise ValueError("PathID غير موجود.")
+        folder = workspace()
+        output = _export_object(obj, 'json', folder)
+        return send_file(output, as_attachment=True, download_name=output.name, mimetype="application/json")
+    except Exception as exc:
+        flash("تعذر استخراج JSON: " + str(exc)[:300], "error")
+        return redirect(url_for("dashboard"))
+
+@app.post("/download-current")
+@login_required
+def download_current():
+    require_csrf()
+    path = current_file()
+    if not path:
+        flash("لا يوجد ملف جاهز للتنزيل.", "error")
+        return redirect(url_for("dashboard"))
+    return send_file(path, as_attachment=True, download_name=path.name)
+
+
+@app.post('/export')
+@login_required
+def export_objects():
+    require_csrf()
+    try:
+        fmt=request.form.get('format','json').lower(); scope=request.form.get('scope','ids')
+        if fmt not in ('txt','json'): raise ValueError('اختر TXT أو JSON.')
+        env=load_env(); objects=list(env.objects)
+        if scope=='ids':
+            wanted=set(_parse_ids(request.form.get('path_ids',''))); chosen=[o for o in objects if int(o.path_id) in wanted]
+        elif scope=='type':
+            value=request.form.get('value','').strip().casefold()
+            if not value: raise ValueError('أدخل Type للتصفية.')
+            chosen=[o for o in objects if type_name(o).casefold()==value]
+        elif scope=='name':
+            value=request.form.get('value','').strip().casefold()
+            if not value: raise ValueError('أدخل Name للتصفية.')
+            chosen=[o for o in objects if obj_name(o).casefold()==value]
+        elif scope=='all': chosen=objects
+        else: raise ValueError('نطاق الاستخراج غير معروف.')
+        if not chosen: raise ValueError('لم يتم العثور على عناصر مطابقة.')
+        folder=workspace(); archive=folder/'CHIKO_EXPORT.zip'; ok=[]; failed=[]
+        with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:
+            for obj in chosen:
+                try:
+                    p=_export_object(obj,fmt,folder); z.write(p,p.name); p.unlink(missing_ok=True)
+                    ok.append(obj)
+                except Exception as exc:
+                    failed.append((int(obj.path_id),str(exc)[:180]))
+        if not ok:
+            archive.unlink(missing_ok=True)
+            raise ValueError('لم ينجح استخراج أي عنصر: '+' | '.join(f'{pid}: {err}' for pid,err in failed[:10]))
+        exported = session.get('exports', [])
+        exported.insert(0, {"count": len(ok), "format": fmt.upper(), "scope": scope, "file": archive.name, "time": time.strftime("%H:%M:%S")})
+        session['exports'] = exported[:20]
+        items = session.get('export_items', [])
+        for obj in ok:
+            items.insert(0, {"path_id": int(obj.path_id), "type": type_name(obj), "name": obj_name(obj), "format": fmt.upper()})
+        session['export_items'] = items[:100]
+        record(f'استخراج {len(ok)} عنصر بصيغة {fmt.upper()}، وتعذر {len(failed)}.','success')
+        if failed: flash(f'تم استخراج {len(ok)} عنصر، وتعذر استخراج {len(failed)}. راجع السجل.','error')
+        return send_file(archive,as_attachment=True,download_name=archive.name)
+    except Exception as e:
+        flash('فشل الاستخراج: '+str(e)[:400],'error'); return redirect(url_for('dashboard'))
+
+@app.post('/replace-pairs')
+@login_required
+def replace_pairs_web():
+    require_csrf()
+    try:
+        fmt=request.form.get('format','json'); up=request.files.get('archive')
+        if fmt not in ('txt','json') or not up: raise ValueError('اختر ZIP وامتداد TXT أو JSON.')
+        env=load_env(); folder=workspace(); temp=folder/'incoming_replace.zip'; up.save(temp)
+        scope=request.form.get('scope','all')
+        if scope=='ids': selected=set(_parse_ids(request.form.get('path_ids','')))
+        elif scope=='type':
+            value=request.form.get('value','').strip().casefold()
+            if not value: raise ValueError('أدخل Type للتصفية.')
+            selected={int(o.path_id) for o in env.objects if type_name(o).casefold()==value}
+        elif scope=='name':
+            value=request.form.get('value','').strip().casefold()
+            if not value: raise ValueError('أدخل Name للتصفية.')
+            selected={int(o.path_id) for o in env.objects if obj_name(o).casefold()==value}
+        elif scope=='all': selected={int(o.path_id) for o in env.objects}
+        else: raise ValueError('نطاق العناصر غير معروف.')
+        if not selected: raise ValueError('لم يتم العثور على عناصر مطابقة للنطاق المحدد.')
+        ok=[]; failed=[]; objs={int(o.path_id):o for o in env.objects if int(o.path_id) in selected}
+        with zipfile.ZipFile(temp) as z:
+            members=[m for m in z.infolist() if not m.is_dir()]
+            if len(members)>5000 or sum(x.file_size for x in members)>500*1024*1024: raise ValueError('ZIP يتجاوز حدود الأمان.')
+            for m in members:
+                base=Path(m.filename).name
+                if Path(base).suffix.lower()!=('.'+fmt): continue
+                stem=Path(base).stem; match=re.match(r'^(?:CHIKO|OUSIM)_(-?\d+)(?:_|$)',stem,re.I)
+                try: pid=int(match.group(1)) if match else int(stem)
+                except: failed.append(base+': اسم الملف لا يحتوي PathID'); continue
+                obj=objs.get(pid)
+                if obj is None: failed.append(str(pid)+': غير موجود'); continue
+                try: _patch_object(obj,z.read(m).decode('utf-8-sig'),fmt,base); ok.append(pid)
+                except Exception as e: failed.append(str(pid)+': '+str(e)[:180])
+        if not ok: raise ValueError('لم ينجح أي استبدال. '+' | '.join(failed[:8]))
+        source=current_file(); out=folder/f'{source.stem}_PAIRS{source.suffix}'; save_env_packed(env,out,session.get('packer','original')); session['filename']=out.name
+        record(f'استبدال ملفات متعددة: {len(ok)} نجاح، {len(failed)} فشل.','success')
+        flash(f'نجح {len(ok)} — فشل {len(failed)}. '+ ' | '.join(failed[:5]),'success')
+    except Exception as e: flash('فشل الاستبدال المتعدد: '+str(e)[:500],'error')
+    return redirect(url_for('dashboard'))
+
+@app.post('/tool')
+@login_required
+def special_tool():
+    require_csrf()
+    try:
+        action=request.form.get('action'); env=load_env(); folder=workspace(); source=current_file()
+        if action=='meshcollider':
+            matched=changed=values=0
+            for obj in env.objects:
+                if type_name(obj).casefold()!='meshcollider': continue
+                matched+=1; data=obj.parse_as_dict()
+                if not isinstance(data,dict): continue
+                n=_false_true(data)
+                if n: obj.patch(data); changed+=1; values+=n
+            if not changed: raise ValueError(f'لم تتغير قيم. عناصر MeshCollider: {matched}.')
+            msg=f'MeshCollider: {matched} عنصر، {changed} عنصر تغير، {values} قيمة.'
+        elif action=='avatar':
+            objs={int(o.path_id):o for o in env.objects}; total=0
+            for pid,mapping in AVATAR_BONE_REPLACEMENTS.items():
+                obj=objs.get(pid)
+                if obj is None: raise ValueError(f'PathID المطلوب غير موجود: {pid}')
+                data=obj.parse_as_dict(); counts={}; _replace_bones(data,mapping,counts); n=sum(counts.values())
+                if not n: raise ValueError(f'لم توجد أسماء العظام المطلوبة في PathID {pid}.')
+                obj.patch(data); total+=n
+            msg=f'تمت معالجة Avatar: {total} استبدال نصي.'
+        else: raise ValueError('الأداة غير معروفة.')
+        out=folder/f'{source.stem}_{action.upper()}{source.suffix}'; save_env_packed(env,out,session.get('packer','original')); session['filename']=out.name; record(msg,'success'); flash(msg+' تم حفظ نسخة جديدة.','success')
+    except Exception as e: flash('تعذر تنفيذ الأداة: '+str(e)[:500],'error')
+    return redirect(url_for('dashboard'))
+
+@app.post('/zip-text')
+@login_required
+def zip_text_replace():
+    require_csrf()
+    try:
+        up=request.files.get('archive'); search=request.form.get('search',''); replacement=request.form.get('replacement','')
+        if not up or not search: raise ValueError('ارفع ZIP وأدخل النص المطلوب البحث عنه.')
+        folder=workspace(); inp=folder/'text_input.zip'; up.save(inp); out=folder/'TEXT_REPLACED.zip'; changed=total=0
+        with zipfile.ZipFile(inp) as zin, zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as zout:
+            infos=zin.infolist()
+            if len(infos)>5000 or sum(i.file_size for i in infos)>500*1024*1024: raise ValueError('ZIP يتجاوز حدود الأمان.')
+            for info in infos:
+                data=zin.read(info.filename)
+                if not info.is_dir() and Path(info.filename).suffix.lower()=='.txt':
+                    try: txt=data.decode('utf-8-sig')
+                    except UnicodeDecodeError: txt=None
+                    if txt is not None:
+                        n=txt.count(search)
+                        if n: data=txt.replace(search,replacement).encode('utf-8'); changed+=1; total+=n
+                zout.writestr(info,data)
+        if not changed: out.unlink(missing_ok=True); raise ValueError('لم يتم العثور على النص في ملفات TXT.')
+        record(f'استبدال نص داخل ZIP: {changed} ملف، {total} مرة.','success')
+        return send_file(out,as_attachment=True,download_name=out.name)
+    except Exception as e: flash('فشل تعديل ZIP: '+str(e)[:400],'error'); return redirect(url_for('dashboard'))
+
+@app.post('/packer')
+@login_required
+def set_packer():
+    require_csrf(); p=request.form.get('packer','original')
+    if p not in PACKERS: flash('طريقة الضغط غير معروفة.','error')
+    else: session['packer']=p; record('طريقة الحفظ التالية: '+p,'success'); flash('تم اختيار طريقة الحفظ: '+p,'success')
+    return redirect(url_for('dashboard'))
+
+@app.post("/logout")
+@login_required
 def logout():
-    folder = user_folder()
+    folder = workspace()
     if folder:
         shutil.rmtree(folder, ignore_errors=True)
     session.clear()
@@ -233,7 +598,7 @@ def logout():
 
 @app.errorhandler(413)
 def too_large(_):
-    return "حجم الملف أكبر من الحد المسموح (100 MB).", 413
+    return "حجم الملف يتجاوز الحد الأقصى (100MB).", 413
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "10000")))

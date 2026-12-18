@@ -353,9 +353,10 @@ def replace_one():
             raise ValueError("ملف التعديل أكبر من 10MB.")
         text = content.decode("utf-8-sig")
         ext = Path(secure_filename(f.filename)).suffix.lower()
-        if ext not in (".txt", ".json"):
-            raise ValueError("ارفع ملف TXT أو JSON فقط.")
-        if ext == ".txt" and type_name(obj) == "TextAsset":
+        fmt = request.form.get("format", ext.lstrip(".")).lower()
+        if ext not in (".txt", ".json") or fmt not in ("txt", "json"):
+            raise ValueError("اختر صيغة TXT أو JSON وارفع ملفاً بهذه الصيغة.")
+        if fmt == "txt" and type_name(obj) == "TextAsset":
             asset = obj.parse_as_object()
             asset.m_Script = text
             asset.save()
@@ -402,12 +403,13 @@ def batch_replace():
             raise ValueError("اختر ملف JSON أو TXT.")
         text = f.read().decode("utf-8-sig")
         ext = Path(secure_filename(f.filename)).suffix.lower()
-        if ext not in (".txt", ".json"):
-            raise ValueError("ارفع ملف TXT أو JSON فقط.")
+        fmt = request.form.get("format", ext.lstrip(".")).lower()
+        if ext not in (".txt", ".json") or fmt not in ("txt", "json"):
+            raise ValueError("اختر صيغة TXT أو JSON وارفع ملفاً بهذه الصيغة.")
         objects = {int(o.path_id): o for o in env.objects}
         ok, failed = [], []
         parsed = None
-        if ext != ".txt":
+        if fmt != "txt":
             parsed = json.loads(text)
             if not isinstance(parsed, dict):
                 raise ValueError("ملف JSON يجب أن يحتوي object.")
@@ -417,7 +419,7 @@ def batch_replace():
                 failed.append(f"{pid}: غير موجود")
                 continue
             try:
-                if ext == ".txt" and type_name(obj) == "TextAsset":
+                if fmt == "txt" and type_name(obj) == "TextAsset":
                     asset = obj.parse_as_object()
                     asset.m_Script = text
                     asset.save()

@@ -47,3 +47,22 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(group.open) groups.forEach(other=>{if(other!==group) other.open=false;});
  }));
 });
+
+// PathID quick actions and multi-selection replacement.
+document.addEventListener('DOMContentLoaded',()=>{
+ const dialog=document.getElementById('pathActionDialog');
+ const close=document.getElementById('closePathDialog');
+ const view=document.getElementById('viewPathObject');
+ const meta=document.getElementById('pathDialogMeta');
+ const extractId=document.getElementById('extractPathId');
+ const replaceId=document.getElementById('replacePathId');
+ function openPath(btn){const pid=btn.dataset.pid; if(!dialog||!pid)return; extractId.value=pid;replaceId.value=pid;view.href='/object/'+encodeURIComponent(pid);meta.textContent='PathID: '+pid+' · '+(btn.dataset.type||'')+' · '+(btn.dataset.name||'');if(dialog.showModal)dialog.showModal();else alert('PathID: '+pid);}
+ document.querySelectorAll('.pid-action,.open-path-actions').forEach(b=>b.addEventListener('click',()=>openPath(b)));
+ close?.addEventListener('click',()=>dialog.close());
+ dialog?.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
+ const checks=[...document.querySelectorAll('.path-check')],all=document.getElementById('selectAllPathIds');
+ const hidden=document.getElementById('selectedPathIds'),count=document.getElementById('selectedPathCount');
+ function update(){const ids=checks.filter(c=>c.checked).map(c=>c.value);if(hidden)hidden.value=ids.join(',');if(count)count.textContent=ids.length?`تم تحديد ${ids.length} عنصر`:'لم تحدد أي عنصر';if(all){all.checked=checks.length>0&&ids.length===checks.length;all.indeterminate=ids.length>0&&ids.length<checks.length;}}
+ all?.addEventListener('change',()=>{checks.forEach(c=>c.checked=all.checked);update();});checks.forEach(c=>c.addEventListener('change',update));
+ document.getElementById('selectedReplaceForm')?.addEventListener('submit',e=>{update();if(!hidden.value){e.preventDefault();alert('حدد PathID واحدة على الأقل أولاً.');}});update();
+});

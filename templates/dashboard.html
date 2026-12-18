@@ -47,12 +47,12 @@
 <div class="section-title"><div class="eyebrow">الأدوات</div><h2>٣. اختر ما تريد فعله</h2><p class="muted">كل زر يفتح الأدوات التابعة له. اضغط على اسم القسم لعرض الخيارات.</p></div>
 
 <details class="glass tool-group" id="extractGroup">
- <summary><span class="group-symbol">⇩</span><span class="group-copy"><b>الاستخراج</b><small>استخراج عنصر واحد أو عدة عناصر بصيغة TXT أو JSON</small></span><span class="chevron">＋</span></summary>
+ <summary><span class="group-symbol">⇩</span><span class="group-copy"><b>الاستخراج</b><small>استخراج أي عنصر أو مجموعة بصيغة TXT أو JSON</small></span><span class="chevron">＋</span></summary>
  <div class="group-content">
-  <div class="tool-card"><h3>استخراج عنصر واحد</h3><p class="muted">أدخل PathID ثم اختر صيغة TXT أو JSON.</p>
+  <div class="tool-card"><h3>استخراج عنصر واحد</h3><p class="muted">أدخل PathID ثم اختر TXT أو JSON. متاح لجميع الأنواع؛ TXT للأنواع غير النصية يحفظ بنية JSON داخل ملف نصي.</p>
    <form method="post" action="{{url_for('download_dump')}}" class="formgrid"><input type="hidden" name="csrf" value="{{csrf}}"><div><label>PathID</label><input name="path_id" inputmode="numeric" placeholder="مثال: 123456789" required></div><div><label>صيغة البيانات</label><select name="format"><option value="json">JSON</option><option value="txt">TXT</option></select></div><div class="form-end"><button class="btn" type="submit">استخراج وتنزيل العنصر</button></div></form>
   </div>
-  <div class="tool-card"><h3>استخراج مجموعة عناصر</h3><p class="muted">اختر العناصر بواسطة PathID أو Type أو Name، أو اختر الكل. ستحصل على ملف ZIP.</p>
+  <div class="tool-card"><h3>استخراج مجموعة عناصر</h3><p class="muted">اختر العناصر بواسطة PathID أو Type أو Name، أو اختر الكل. حدد TXT أو JSON؛ الصيغتان متاحتان لجميع الأنواع. ستحصل على ZIP.</p>
    <form method="post" action="{{url_for('export_objects')}}"><input type="hidden" name="csrf" value="{{csrf}}"><div class="formgrid">
     <div><label>طريقة تحديد العناصر</label><select name="scope"><option value="ids">PathID محددة</option><option value="type">حسب Type</option><option value="name">حسب Name</option><option value="all">جميع العناصر</option></select></div>
     <div><label>PathID / Type / Name</label><input name="path_ids" placeholder="PathID: 12345, 67890"><input name="value" placeholder="اكتب Type أو Name" style="margin-top:8px"></div>
@@ -65,19 +65,19 @@
 <details class="glass tool-group" id="replaceGroup">
  <summary><span class="group-symbol">⇄</span><span class="group-copy"><b>الاستبدال والتعديل</b><small>استبدال عنصر، استبدال جماعي، أو ملفات متعددة حسب PathID</small></span><span class="chevron">＋</span></summary>
  <div class="group-content">
-  <div class="tool-card"><h3>استبدال عنصر واحد</h3><p class="muted">أدخل PathID وارفع ملف التعديل JSON أو TXT.</p>
+  <div class="tool-card"><h3>استبدال عنصر واحد</h3><p class="muted">أدخل PathID وارفع ملف TXT أو JSON. للأنواع غير TextAsset يجب أن يحتوي TXT على بنية JSON.</p>
    <form method="post" action="{{url_for('replace_one')}}" enctype="multipart/form-data" class="formgrid"><input type="hidden" name="csrf" value="{{csrf}}"><div><label>PathID</label><input name="path_id" inputmode="numeric" required placeholder="PathID المراد استبداله"></div><div><label>ملف التعديل</label><input type="file" name="replacement" accept=".json,.txt" required></div><div class="form-end"><button class="btn" type="submit">استبدال العنصر</button></div></form>
   </div>
   <div class="tool-card"><h3>استبدال جماعي</h3><p class="muted">يُطبّق ملف تعديل واحد على مجموعة العناصر التي تختارها.</p>
    <form method="post" action="{{url_for('batch_replace')}}" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{csrf}}"><div class="formgrid">
     <div><label>العناصر المستهدفة</label><select name="scope" id="batchScope"><option value="ids">PathID محددة</option><option value="all">جميع العناصر</option><option value="type">حسب Type</option><option value="name">حسب Name</option></select><textarea name="path_ids" id="batchIds" rows="3" placeholder="ضع كل PathID في سطر"></textarea><input name="value" id="batchValue" placeholder="اكتب اسم Type أو Name" style="margin-top:8px;display:none"></div>
-    <div><label>ملف التعديل JSON أو TXT</label><input type="file" name="replacement" accept=".json,.txt" required></div>
+    <div><label>ملف التعديل TXT أو JSON (TXT للأنواع غير النصية يحتوي JSON)</label><input type="file" name="replacement" accept=".json,.txt" required></div>
    </div><button class="btn" style="margin-top:13px" type="submit" onclick="return confirm('هل تريد تطبيق نفس ملف التعديل على العناصر المحددة؟')">تنفيذ الاستبدال الجماعي</button></form>
   </div>
   <div class="tool-card"><h3>استبدال متعدد — ملف مستقل لكل PathID</h3><p class="muted">ارفع ZIP يحتوي ملفاً لكل عنصر. اسم كل ملف يجب أن يتضمن PathID، مثل 123456.json أو CHIKO_123456.txt.</p>
    <form method="post" action="{{url_for('replace_pairs_web')}}" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{csrf}}"><div class="formgrid">
     <div><label>العناصر المستهدفة</label><select name="scope"><option value="all">كل PathID الموجودة داخل ZIP</option><option value="ids">PathID محددة</option><option value="type">حسب Type</option><option value="name">حسب Name</option></select><input name="path_ids" placeholder="PathID عند اختيار المحددة" style="margin-top:8px"><input name="value" placeholder="Type أو Name" style="margin-top:8px"></div>
-    <div><label>ملف ZIP</label><input type="file" name="archive" accept=".zip" required><label style="margin-top:10px">نوع المحتوى داخل الملفات</label><select name="format"><option value="json">JSON</option><option value="txt">TXT</option></select></div>
+    <div><label>ملف ZIP</label><input type="file" name="archive" accept=".zip" required><label style="margin-top:10px">صيغة الملفات داخل ZIP (TXT أو JSON)</label><select name="format"><option value="json">JSON</option><option value="txt">TXT</option></select></div>
    </div><button class="btn" type="submit">تنفيذ الاستبدال المتعدد</button></form>
   </div>
  </div>

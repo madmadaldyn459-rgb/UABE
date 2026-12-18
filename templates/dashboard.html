@@ -49,8 +49,8 @@
 <details class="glass tool-group" id="extractGroup">
  <summary><span class="group-symbol">⇩</span><span class="group-copy"><b>الاستخراج</b><small>استخراج عنصر واحد أو عدة عناصر بصيغة TXT أو JSON</small></span><span class="chevron">＋</span></summary>
  <div class="group-content">
-  <div class="tool-card"><h3>استخراج عنصر واحد</h3><p class="muted">أدخل PathID لتنزيل بيانات هذا العنصر بصيغة JSON.</p>
-   <form method="post" action="{{url_for('download_dump')}}" class="formgrid"><input type="hidden" name="csrf" value="{{csrf}}"><div><label>PathID</label><input name="path_id" inputmode="numeric" placeholder="مثال: 123456789" required></div><div class="form-end"><button class="btn" type="submit">تنزيل JSON للعنصر</button></div></form>
+  <div class="tool-card"><h3>استخراج عنصر واحد</h3><p class="muted">أدخل PathID ثم اختر صيغة TXT أو JSON.</p>
+   <form method="post" action="{{url_for('download_dump')}}" class="formgrid"><input type="hidden" name="csrf" value="{{csrf}}"><div><label>PathID</label><input name="path_id" inputmode="numeric" placeholder="مثال: 123456789" required></div><div><label>صيغة البيانات</label><select name="format"><option value="json">JSON</option><option value="txt">TXT</option></select></div><div class="form-end"><button class="btn" type="submit">استخراج وتنزيل العنصر</button></div></form>
   </div>
   <div class="tool-card"><h3>استخراج مجموعة عناصر</h3><p class="muted">اختر العناصر بواسطة PathID أو Type أو Name، أو اختر الكل. ستحصل على ملف ZIP.</p>
    <form method="post" action="{{url_for('export_objects')}}"><input type="hidden" name="csrf" value="{{csrf}}"><div class="formgrid">

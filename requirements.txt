@@ -1,3 +1,3 @@
-Flask>=3.0,<4.0
-gunicorn>=22.0,<24.0
+Flask>=3.0,<4
+gunicorn>=21,<24
 ArisuFxPy==1.25.7

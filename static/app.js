@@ -61,8 +61,8 @@ document.addEventListener('DOMContentLoaded',()=>{
  close?.addEventListener('click',()=>dialog.close());
  dialog?.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
  const checks=[...document.querySelectorAll('.path-check')],all=document.getElementById('selectAllPathIds');
- const hidden=document.getElementById('selectedPathIds'),count=document.getElementById('selectedPathCount');
- function update(){const ids=checks.filter(c=>c.checked).map(c=>c.value);if(hidden)hidden.value=ids.join(',');if(count)count.textContent=ids.length?`تم تحديد ${ids.length} عنصر`:'لم تحدد أي عنصر';if(all){all.checked=checks.length>0&&ids.length===checks.length;all.indeterminate=ids.length>0&&ids.length<checks.length;}}
+ const hidden=document.getElementById('selectedPathIds'),exportHidden=document.getElementById('selectedExportPathIds'),count=document.getElementById('selectedPathCount');
+ function update(){const ids=checks.filter(c=>c.checked).map(c=>c.value);if(hidden)hidden.value=ids.join(',');if(exportHidden)exportHidden.value=ids.join(',');if(count)count.textContent=ids.length?`تم تحديد ${ids.length} عنصر`:'لم تحدد أي عنصر';if(all){all.checked=checks.length>0&&ids.length===checks.length;all.indeterminate=ids.length>0&&ids.length<checks.length;}}
  all?.addEventListener('change',()=>{checks.forEach(c=>c.checked=all.checked);update();});checks.forEach(c=>c.addEventListener('change',update));
- document.getElementById('selectedReplaceForm')?.addEventListener('submit',e=>{update();if(!hidden.value){e.preventDefault();alert('حدد PathID واحدة على الأقل أولاً.');}});update();
+ ['selectedReplaceForm','selectedExportForm'].forEach(id=>document.getElementById(id)?.addEventListener('submit',e=>{update();const field=e.target.querySelector('input[name=path_ids]');if(!field?.value){e.preventDefault();alert('حدد PathID واحدة على الأقل أولاً.');}}));update();
 });

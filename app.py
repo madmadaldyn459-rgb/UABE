@@ -17,7 +17,7 @@ app.config.update(
 SITE_PASSWORD = os.environ.get("SITE_PASSWORD", "")
 ROOT = Path(os.environ.get("UPLOAD_DIR", "/tmp/chiko_uabe_workspaces"))
 ROOT.mkdir(parents=True, exist_ok=True)
-ALLOWED = {".assets", ".bundle", ".assetbundle", ".ab"}
+# لا نقيّد الرفع بامتداد محدد؛ يقرر ArisuFxPy ما إذا كان المحتوى قابلاً للقراءة.
 MAX_BATCH = 200
 PAGE_SIZE = 100
 
@@ -231,8 +231,8 @@ def upload():
         flash("اختر ملفاً أولاً.", "error")
         return redirect(url_for("dashboard"))
     name = secure_filename(f.filename)
-    if not name or Path(name).suffix.lower() not in ALLOWED:
-        flash("الصيغة غير مدعومة. الصيغ المقبولة: assets / bundle / assetbundle / ab.", "error")
+    if not name:
+        flash("تعذر قراءة اسم الملف. اختر الملف مرة أخرى.", "error")
         return redirect(url_for("dashboard"))
     old = workspace()
     if old:

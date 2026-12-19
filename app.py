@@ -458,7 +458,7 @@ def download_dump():
             raise ValueError('اختر TXT أو JSON.')
         output = _export_object(obj, fmt, folder)
         mime = 'text/plain; charset=utf-8' if fmt == 'txt' else 'application/json'
-        return send_file(output, as_attachment=True, download_name=output.name, mimetype=mime)
+        return download_response(output)
     except Exception as exc:
         flash("تعذر استخراج العنصر: " + str(exc)[:300], "error")
         return redirect(url_for("dashboard"))
@@ -471,7 +471,7 @@ def download_current():
     if not path:
         flash("لا يوجد ملف جاهز للتنزيل.", "error")
         return redirect(url_for("dashboard"))
-    return send_file(path, as_attachment=True, download_name=path.name)
+    return download_response(path)
 
 
 @app.post('/export')
@@ -515,7 +515,7 @@ def export_objects():
         session['export_items'] = items[:100]
         record(f'استخراج {len(ok)} عنصر بصيغة {fmt.upper()}، وتعذر {len(failed)}.','success')
         if failed: flash(f'تم استخراج {len(ok)} عنصر، وتعذر استخراج {len(failed)}. راجع السجل.','error')
-        return send_file(archive,as_attachment=True,download_name=archive.name)
+        return download_response(archive)
     except Exception as e:
         flash('فشل الاستخراج: '+str(e)[:400],'error'); return redirect(url_for('dashboard'))
 
@@ -613,7 +613,7 @@ def zip_text_replace():
                 zout.writestr(info,data)
         if not changed: out.unlink(missing_ok=True); raise ValueError('لم يتم العثور على النص في ملفات TXT.')
         record(f'استبدال نص داخل ZIP: {changed} ملف، {total} مرة.','success')
-        return send_file(out,as_attachment=True,download_name=out.name)
+        return download_response(out)
     except Exception as e: flash('فشل تعديل ZIP: '+str(e)[:400],'error'); return redirect(url_for('dashboard'))
 
 @app.post('/packer')
@@ -656,6 +656,53 @@ def logout():
 @app.errorhandler(413)
 def too_large(_):
     return "حجم الملف يتجاوز الحد الأقصى (100MB).", 413
+    # ===============================
+# CHIKO UABE - ANDROID DOWNLOAD FIX
+# ===============================
 
+def download_response(path):
+    folder = workspace()
+    path = Path(path).resolve()
+
+    if not folder or path.parent != folder.resolve() or not path.is_file():
+        raise ValueError("ملف التنزيل غير موجود.")
+
+    token = secrets.token_urlsafe(24)
+    downloads = session.get("download_tokens", {})
+    downloads[token] = path.name
+
+    session["download_tokens"] = dict(
+        list(downloads.items())[-10:]
+    )
+
+    return redirect(
+        url_for("download_file", token=token),
+        code=303
+    )
+
+
+@app.get("/file-download/<token>")
+@login_required
+def download_file(token):
+    downloads = session.get("download_tokens", {})
+    filename = downloads.get(token)
+
+    if not filename:
+        abort(404)
+
+    folder = workspace()
+    if not folder:
+        abort(404)
+
+    path = (folder / filename).resolve()
+
+    if path.parent != folder.resolve() or not path.is_file():
+        abort(404)
+
+    return send_file(
+        path,
+        as_attachment=True,
+        download_name=path.name
+    )
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "10000")))

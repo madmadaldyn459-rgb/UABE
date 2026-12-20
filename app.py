@@ -24,20 +24,15 @@ app.config.update(
 SITE_PASSWORD = os.environ.get("SITE_PASSWORD", "")
 ROOT = Path(os.environ.get("UPLOAD_DIR", "/tmp/chiko_uabe_workspaces"))
 ROOT.mkdir(parents=True, exist_ok=True)
-# لا نقيّد الرفع بامتداد محدد؛ يقرر ArisuFxPy ما إذا كان المحتوى قابلاً للقراءة.
 MAX_BATCH = 200
 PAGE_SIZE = 100
-
 
 PACKERS = ('original','lzma','lz4','lz4hc','none')
 
 def _serialize_environment(env, packer='original'):
-    """Serialize the actual Unity file object, not the environment's input reader."""
     if packer not in PACKERS:
         raise ValueError('طريقة الضغط غير معروفة.')
 
-    # Some ArisuFxPy inputs expose env.file as an EndianBinaryReader_Streamable.
-    # That is an input reader and deliberately has no save() method.
     file_obj = getattr(env, 'file', None)
     save_method = getattr(file_obj, 'save', None)
     if callable(save_method):
@@ -45,7 +40,6 @@ def _serialize_environment(env, packer='original'):
         if isinstance(raw, (bytes, bytearray, memoryview)):
             return bytes(raw)
 
-    # Parsed SerializedFile objects are exposed through Environment.files.
     parsed_files = getattr(env, 'files', None)
     if isinstance(parsed_files, dict):
         saveable = [(name, item) for name, item in parsed_files.items()
@@ -70,28 +64,40 @@ def save_env_packed(env, output, packer='original'):
     Path(output).write_bytes(raw)
 
 def _clean_name(s): return re.sub(r'[^A-Za-z0-9._-]+','_',str(s))[:80] or 'object'
+
 def _export_object(obj, fmt, out):
-    typ=type_name(obj); pid=int(obj.path_id); name=obj_name(obj)
+    typ=obj_name(obj)
+    typ=type_name(obj)
+    pid=int(obj.path_id)
+    name=obj_name(obj)
     if fmt=='txt' and typ=='TextAsset':
-        asset=obj.parse_as_object(); val=getattr(asset,'m_Script',None)
-        if val is None: raise ValueError('m_Script غير موجود في TextAsset.')
+        asset=obj.parse_as_object()
+        val=getattr(asset,'m_Script',None)
+        if val is None:
+            raise ValueError('m_Script غير موجود في TextAsset.')
         content=val.decode('utf-8','replace') if isinstance(val,bytes) else str(val)
     else:
         data=obj.parse_as_dict()
-        if not isinstance(data,dict): raise ValueError('هذا العنصر لا يمكن تصديره كبيانات قابلة للتحويل.')
-        # For non-TextAsset objects, TXT is a plain-text file containing the same readable JSON structure.
+        if not isinstance(data,dict):
+            raise ValueError('هذا العنصر لا يمكن تصديره كبيانات قابلة للتحويل.')
         content=json.dumps(data,ensure_ascii=False,indent=4,default=str)
     path=Path(out)/f'CHIKO_{pid}_{_clean_name(name)}.{fmt}'
-    path.write_text(content,encoding='utf-8'); return path
+    path.write_text(content,encoding='utf-8')
+    return path
 
 def _patch_object(obj, content, fmt, filename='replacement'):
     typ=type_name(obj)
     if fmt=='txt' and typ=='TextAsset':
-        asset=obj.parse_as_object(); asset.m_Script=content; asset.save(); return
-    # TXT for Unity object types other than TextAsset contains JSON-formatted plain text.
-    try: data=json.loads(content)
-    except json.JSONDecodeError as e: raise ValueError(f'{filename}: JSON غير صالح عند السطر {e.lineno}: {e.msg}')
-    if not isinstance(data,dict): raise ValueError('يجب أن يكون JSON من نوع object.')
+        asset=obj.parse_as_object()
+        asset.m_Script=content
+        asset.save()
+        return
+    try:
+        data=json.loads(content)
+    except json.JSONDecodeError as e:
+        raise ValueError(f'{filename}: JSON غير صالح عند السطر {e.lineno}: {e.msg}')
+    if not isinstance(data,dict):
+        raise ValueError('يجب أن يكون JSON من نوع object.')
     obj.patch(data)
 
 def _parse_ids(s):
@@ -99,32 +105,62 @@ def _parse_ids(s):
     for x in re.split(r'[\s,;]+',(s or '').strip()):
         if x:
             n=int(x)
-            if n not in ids: ids.append(n)
-    if not ids or len(ids)>MAX_BATCH: raise ValueError(f'أدخل من 1 إلى {MAX_BATCH} PathID.')
+            if n not in ids:
+                ids.append(n)
+    if not ids or len(ids)>MAX_BATCH:
+        raise ValueError(f'أدخل من 1 إلى {MAX_BATCH} PathID.')
     return ids
 
 def _false_true(v):
     n=0
     if isinstance(v,dict):
         for k,x in list(v.items()):
-            if x is False: v[k]=True; n+=1
-            elif isinstance(x,str) and x.casefold()=='false': v[k]='true'; n+=1
-            else: n+=_false_true(x)
+            if x is False:
+                v[k]=True
+                n+=1
+            elif isinstance(x,str) and x.casefold()=='false':
+                v[k]='true'
+                n+=1
+            else:
+                n+=_false_true(x)
     elif isinstance(v,list):
         for i,x in enumerate(v):
-            if x is False: v[i]=True; n+=1
-            elif isinstance(x,str) and x.casefold()=='false': v[i]='true'; n+=1
-            else: n+=_false_true(x)
+            if x is False:
+                v[i]=True
+                n+=1
+            elif isinstance(x,str) and x.casefold()=='false':
+                v[i]='true'
+                n+=1
+            else:
+                n+=_false_true(x)
     return n
-AVATAR_BONE_REPLACEMENTS={-9165109095992080675:{'bone_Head':'bone_Neck','bone_Hips_Dummy':'bone_Head','bone_Spine':'bone_Head','bone_Spine1':'bone_Head'},2680591970127643204:{'bone_Head':'bone_Neck','bone_Spine':'bone_Head','bone_Spine1':'bone_Head'}}
+
+AVATAR_BONE_REPLACEMENTS={
+    -9165109095992080675:{
+        'bone_Head':'bone_Neck',
+        'bone_Hips_Dummy':'bone_Head',
+        'bone_Spine':'bone_Head',
+        'bone_Spine1':'bone_Head'
+    },
+    2680591970127643204:{
+        'bone_Head':'bone_Neck',
+        'bone_Spine':'bone_Head',
+        'bone_Spine1':'bone_Head'
+    }
+}
+
 def _replace_bones(v,mapping,counts):
     if isinstance(v,dict):
-        for k,x in list(v.items()): v[k]=_replace_bones(x,mapping,counts)
+        for k,x in list(v.items()):
+            v[k]=_replace_bones(x,mapping,counts)
     elif isinstance(v,list):
-        for i,x in enumerate(v): v[i]=_replace_bones(x,mapping,counts)
+        for i,x in enumerate(v):
+            v[i]=_replace_bones(x,mapping,counts)
     elif isinstance(v,str):
         pat=re.compile('|'.join(re.escape(k) for k in sorted(mapping,key=len,reverse=True)))
-        def sub(m): counts[m.group()]=counts.get(m.group(),0)+1; return mapping[m.group()]
+        def sub(m):
+            counts[m.group()]=counts.get(m.group(),0)+1
+            return mapping[m.group()]
         return pat.sub(sub,v)
     return v
 
@@ -189,7 +225,11 @@ def save_env(env, output):
 
 def record(message, kind="info"):
     history = session.get("history", [])
-    history.insert(0, {"message": str(message)[:180], "kind": kind, "time": time.strftime("%H:%M:%S")})
+    history.insert(0, {
+        "message": str(message)[:180],
+        "kind": kind,
+        "time": time.strftime("%H:%M:%S")
+    })
     session["history"] = history[:20]
 
 @app.after_request
@@ -240,7 +280,11 @@ def dashboard():
                 typ, name = type_name(obj), obj_name(obj)
                 if query and query.casefold() not in f"{pid} {typ} {name}".casefold():
                     continue
-                all_objects.append({"path_id": pid, "type_name": typ, "name": name})
+                all_objects.append({
+                    "path_id": pid,
+                    "type_name": typ,
+                    "name": name
+                })
             if sort == "path_asc":
                 all_objects.sort(key=lambda x: x["path_id"])
             elif sort == "path_desc":
@@ -256,10 +300,22 @@ def dashboard():
             objects = all_objects[start:start + PAGE_SIZE]
         except Exception as exc:
             flash("تعذرت قراءة قائمة الكائنات: " + str(exc)[:220], "error")
-    return render_template("dashboard.html", filename=session.get("filename"), file_size=(path.stat().st_size if path and path.exists() else 0), objects=objects,
-        total=total, page=page, pages=pages, query=query, sort=sort,
-        history=session.get("history", []), csrf=session.get("csrf"),
-        current_packer=session.get("packer", "original"), session_exports=session.get("exports", []), export_items=session.get("export_items", []))
+    return render_template(
+        "dashboard.html",
+        filename=session.get("filename"),
+        file_size=(path.stat().st_size if path and path.exists() else 0),
+        objects=objects,
+        total=total,
+        page=page,
+        pages=pages,
+        query=query,
+        sort=sort,
+        history=session.get("history", []),
+        csrf=session.get("csrf"),
+        current_packer=session.get("packer", "original"),
+        session_exports=session.get("exports", []),
+        export_items=session.get("export_items", [])
+    )
 
 @app.post("/upload")
 @login_required
@@ -332,10 +388,17 @@ def object_view(path_id):
                 raise ValueError("m_Script غير موجود في TextAsset.")
             edit_text_txt = value.decode("utf-8", "replace") if isinstance(value, bytes) else str(value)
             edit_format = "txt"
-        return render_template("object.html", path_id=path_id, typ=typ,
-            name=obj_name(obj), edit_text=edit_text_txt if edit_format == "txt" else edit_text_json,
-            edit_text_json=edit_text_json, edit_text_txt=edit_text_txt, edit_format=edit_format,
-            csrf=session.get("csrf"))
+        return render_template(
+            "object.html",
+            path_id=path_id,
+            typ=typ,
+            name=obj_name(obj),
+            edit_text=edit_text_txt if edit_format == "txt" else edit_text_json,
+            edit_text_json=edit_text_json,
+            edit_text_txt=edit_text_txt,
+            edit_format=edit_format,
+            csrf=session.get("csrf")
+        )
     except Exception as exc:
         flash(str(exc)[:350], "error")
         return redirect(url_for("dashboard"))
@@ -356,7 +419,6 @@ def edit_object(path_id):
             asset.m_Script = edit_text
             asset.save()
         elif edit_format in ("txt", "json"):
-            # TXT is raw script text for TextAsset; for other Unity types it is JSON text saved as .txt.
             data = json.loads(edit_text)
             if not isinstance(data, dict):
                 raise ValueError("يجب أن يحتوي TXT/JSON على بنية object صالحة لهذا النوع.")
@@ -431,11 +493,13 @@ def batch_replace():
             ids = [int(o.path_id) for o in env.objects]
         elif scope == "type":
             value = request.form.get("value", "").strip().casefold()
-            if not value: raise ValueError("أدخل اسم Type.")
+            if not value:
+                raise ValueError("أدخل اسم Type.")
             ids = [int(o.path_id) for o in env.objects if type_name(o).casefold() == value]
         elif scope == "name":
             value = request.form.get("value", "").strip().casefold()
-            if not value: raise ValueError("أدخل اسم Name.")
+            if not value:
+                raise ValueError("أدخل اسم Name.")
             ids = [int(o.path_id) for o in env.objects if obj_name(o).casefold() == value]
         else:
             raise ValueError("نطاق التعديل غير معروف.")
@@ -494,13 +558,13 @@ def download_dump():
         pid = int(request.form.get("path_id", "").strip())
         env = load_env()
         obj = find_obj(env, pid)
-        if obj is None: raise ValueError("PathID غير موجود.")
+        if obj is None:
+            raise ValueError("PathID غير موجود.")
         folder = workspace()
         fmt = request.form.get('format', 'json').lower()
         if fmt not in ('json', 'txt'):
             raise ValueError('اختر TXT أو JSON.')
         output = _export_object(obj, fmt, folder)
-        mime = 'text/plain; charset=utf-8' if fmt == 'txt' else 'application/json'
         return download_response(output)
     except Exception as exc:
         flash("تعذر استخراج العنصر: " + str(exc)[:300], "error")
@@ -516,33 +580,46 @@ def download_current():
         return redirect(url_for("dashboard"))
     return download_response(path)
 
-
 @app.post('/export')
 @login_required
 def export_objects():
     require_csrf()
     try:
-        fmt=request.form.get('format','json').lower(); scope=request.form.get('scope','ids')
-        if fmt not in ('txt','json'): raise ValueError('اختر TXT أو JSON.')
-        env=load_env(); objects=list(env.objects)
+        fmt=request.form.get('format','json').lower()
+        scope=request.form.get('scope','ids')
+        if fmt not in ('txt','json'):
+            raise ValueError('اختر TXT أو JSON.')
+        env=load_env()
+        objects=list(env.objects)
         if scope=='ids':
-            wanted=set(_parse_ids(request.form.get('path_ids',''))); chosen=[o for o in objects if int(o.path_id) in wanted]
+            wanted=set(_parse_ids(request.form.get('path_ids','')))
+            chosen=[o for o in objects if int(o.path_id) in wanted]
         elif scope=='type':
             value=request.form.get('value','').strip().casefold()
-            if not value: raise ValueError('أدخل Type للتصفية.')
+            if not value:
+                raise ValueError('أدخل Type للتصفية.')
             chosen=[o for o in objects if type_name(o).casefold()==value]
         elif scope=='name':
             value=request.form.get('value','').strip().casefold()
-            if not value: raise ValueError('أدخل Name للتصفية.')
+            if not value:
+                raise ValueError('أدخل Name للتصفية.')
             chosen=[o for o in objects if obj_name(o).casefold()==value]
-        elif scope=='all': chosen=objects
-        else: raise ValueError('نطاق الاستخراج غير معروف.')
-        if not chosen: raise ValueError('لم يتم العثور على عناصر مطابقة.')
-        folder=workspace(); archive=folder/'CHIKO_EXPORT.zip'; ok=[]; failed=[]
+        elif scope=='all':
+            chosen=objects
+        else:
+            raise ValueError('نطاق الاستخراج غير معروف.')
+        if not chosen:
+            raise ValueError('لم يتم العثور على عناصر مطابقة.')
+        folder=workspace()
+        archive=folder/'CHIKO_EXPORT.zip'
+        ok=[]
+        failed=[]
         with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:
             for obj in chosen:
                 try:
-                    p=_export_object(obj,fmt,folder); z.write(p,p.name); p.unlink(missing_ok=True)
+                    p=_export_object(obj,fmt,folder)
+                    z.write(p,p.name)
+                    p.unlink(missing_ok=True)
                     ok.append(obj)
                 except Exception as exc:
                     failed.append((int(obj.path_id),str(exc)[:180]))
@@ -550,58 +627,100 @@ def export_objects():
             archive.unlink(missing_ok=True)
             raise ValueError('لم ينجح استخراج أي عنصر: '+' | '.join(f'{pid}: {err}' for pid,err in failed[:10]))
         exported = session.get('exports', [])
-        exported.insert(0, {"count": len(ok), "format": fmt.upper(), "scope": scope, "file": archive.name, "time": time.strftime("%H:%M:%S")})
+        exported.insert(0, {
+            "count": len(ok),
+            "format": fmt.upper(),
+            "scope": scope,
+            "file": archive.name,
+            "time": time.strftime("%H:%M:%S")
+        })
         session['exports'] = exported[:20]
         items = session.get('export_items', [])
         for obj in ok:
-            items.insert(0, {"path_id": int(obj.path_id), "type": type_name(obj), "name": obj_name(obj), "format": fmt.upper()})
+            items.insert(0, {
+                "path_id": int(obj.path_id),
+                "type": type_name(obj),
+                "name": obj_name(obj),
+                "format": fmt.upper()
+            })
         session['export_items'] = items[:100]
         record(f'استخراج {len(ok)} عنصر بصيغة {fmt.upper()}، وتعذر {len(failed)}.','success')
-        if failed: flash(f'تم استخراج {len(ok)} عنصر، وتعذر استخراج {len(failed)}. راجع السجل.','error')
+        if failed:
+            flash(f'تم استخراج {len(ok)} عنصر، وتعذر استخراج {len(failed)}. راجع السجل.','error')
         return download_response(archive)
     except Exception as e:
-        flash('فشل الاستخراج: '+str(e)[:400],'error'); return redirect(url_for('dashboard'))
+        flash('فشل الاستخراج: '+str(e)[:400],'error')
+        return redirect(url_for('dashboard'))
 
 @app.post('/replace-pairs')
 @login_required
 def replace_pairs_web():
     require_csrf()
     try:
-        fmt=request.form.get('format','json'); up=request.files.get('archive')
-        if fmt not in ('txt','json') or not up: raise ValueError('اختر ZIP وامتداد TXT أو JSON.')
-        env=load_env(); folder=workspace(); temp=folder/'incoming_replace.zip'; up.save(temp)
+        fmt=request.form.get('format','json')
+        up=request.files.get('archive')
+        if fmt not in ('txt','json') or not up:
+            raise ValueError('اختر ZIP وامتداد TXT أو JSON.')
+        env=load_env()
+        folder=workspace()
+        temp=folder/'incoming_replace.zip'
+        up.save(temp)
         scope=request.form.get('scope','all')
-        if scope=='ids': selected=set(_parse_ids(request.form.get('path_ids','')))
+        if scope=='ids':
+            selected=set(_parse_ids(request.form.get('path_ids','')))
         elif scope=='type':
             value=request.form.get('value','').strip().casefold()
-            if not value: raise ValueError('أدخل Type للتصفية.')
+            if not value:
+                raise ValueError('أدخل Type للتصفية.')
             selected={int(o.path_id) for o in env.objects if type_name(o).casefold()==value}
         elif scope=='name':
             value=request.form.get('value','').strip().casefold()
-            if not value: raise ValueError('أدخل Name للتصفية.')
+            if not value:
+                raise ValueError('أدخل Name للتصفية.')
             selected={int(o.path_id) for o in env.objects if obj_name(o).casefold()==value}
-        elif scope=='all': selected={int(o.path_id) for o in env.objects}
-        else: raise ValueError('نطاق العناصر غير معروف.')
-        if not selected: raise ValueError('لم يتم العثور على عناصر مطابقة للنطاق المحدد.')
-        ok=[]; failed=[]; objs={int(o.path_id):o for o in env.objects if int(o.path_id) in selected}
+        elif scope=='all':
+            selected={int(o.path_id) for o in env.objects}
+        else:
+            raise ValueError('نطاق العناصر غير معروف.')
+        if not selected:
+            raise ValueError('لم يتم العثور على عناصر مطابقة للنطاق المحدد.')
+        ok=[]
+        failed=[]
+        objs={int(o.path_id):o for o in env.objects if int(o.path_id) in selected}
         with zipfile.ZipFile(temp) as z:
             members=[m for m in z.infolist() if not m.is_dir()]
-            if len(members)>5000 or sum(x.file_size for x in members)>500*1024*1024: raise ValueError('ZIP يتجاوز حدود الأمان.')
+            if len(members)>5000 or sum(x.file_size for x in members)>500*1024*1024:
+                raise ValueError('ZIP يتجاوز حدود الأمان.')
             for m in members:
                 base=Path(m.filename).name
-                if Path(base).suffix.lower()!=('.'+fmt): continue
-                stem=Path(base).stem; match=re.match(r'^(?:CHIKO|OUSIM)_(-?\d+)(?:_|$)',stem,re.I)
-                try: pid=int(match.group(1)) if match else int(stem)
-                except: failed.append(base+': اسم الملف لا يحتوي PathID'); continue
+                if Path(base).suffix.lower()!=('.'+fmt):
+                    continue
+                stem=Path(base).stem
+                match=re.match(r'^(?:CHIKO|OUSIM)_(-?\d+)(?:_|$)',stem,re.I)
+                try:
+                    pid=int(match.group(1)) if match else int(stem)
+                except:
+                    failed.append(base+': اسم الملف لا يحتوي PathID')
+                    continue
                 obj=objs.get(pid)
-                if obj is None: failed.append(str(pid)+': غير موجود'); continue
-                try: _patch_object(obj,z.read(m).decode('utf-8-sig'),fmt,base); ok.append(pid)
-                except Exception as e: failed.append(str(pid)+': '+str(e)[:180])
-        if not ok: raise ValueError('لم ينجح أي استبدال. '+' | '.join(failed[:8]))
-        source=current_file(); out=folder/f'{source.stem}_PAIRS{source.suffix}'; save_env_packed(env,out,session.get('packer','original')); session['filename']=out.name
+                if obj is None:
+                    failed.append(str(pid)+': غير موجود')
+                    continue
+                try:
+                    _patch_object(obj,z.read(m).decode('utf-8-sig'),fmt,base)
+                    ok.append(pid)
+                except Exception as e:
+                    failed.append(str(pid)+': '+str(e)[:180])
+        if not ok:
+            raise ValueError('لم ينجح أي استبدال. '+' | '.join(failed[:8]))
+        source=current_file()
+        out=folder/f'{source.stem}_PAIRS{source.suffix}'
+        save_env_packed(env,out,session.get('packer','original'))
+        session['filename']=out.name
         record(f'استبدال ملفات متعددة: {len(ok)} نجاح، {len(failed)} فشل.','success')
         flash(f'نجح {len(ok)} — فشل {len(failed)}. '+ ' | '.join(failed[:5]),'success')
-    except Exception as e: flash('فشل الاستبدال المتعدد: '+str(e)[:500],'error')
+    except Exception as e:
+        flash('فشل الاستبدال المتعدد: '+str(e)[:500],'error')
     return redirect(url_for('dashboard'))
 
 @app.post('/tool')
@@ -609,29 +728,52 @@ def replace_pairs_web():
 def special_tool():
     require_csrf()
     try:
-        action=request.form.get('action'); env=load_env(); folder=workspace(); source=current_file()
+        action=request.form.get('action')
+        env=load_env()
+        folder=workspace()
+        source=current_file()
         if action=='meshcollider':
             matched=changed=values=0
             for obj in env.objects:
-                if type_name(obj).casefold()!='meshcollider': continue
-                matched+=1; data=obj.parse_as_dict()
-                if not isinstance(data,dict): continue
+                if type_name(obj).casefold()!='meshcollider':
+                    continue
+                matched+=1
+                data=obj.parse_as_dict()
+                if not isinstance(data,dict):
+                    continue
                 n=_false_true(data)
-                if n: obj.patch(data); changed+=1; values+=n
-            if not changed: raise ValueError(f'لم تتغير قيم. عناصر MeshCollider: {matched}.')
+                if n:
+                    obj.patch(data)
+                    changed+=1
+                    values+=n
+            if not changed:
+                raise ValueError(f'لم تتغير قيم. عناصر MeshCollider: {matched}.')
             msg=f'MeshCollider: {matched} عنصر، {changed} عنصر تغير، {values} قيمة.'
         elif action=='avatar':
-            objs={int(o.path_id):o for o in env.objects}; total=0
+            objs={int(o.path_id):o for o in env.objects}
+            total=0
             for pid,mapping in AVATAR_BONE_REPLACEMENTS.items():
                 obj=objs.get(pid)
-                if obj is None: raise ValueError(f'PathID المطلوب غير موجود: {pid}')
-                data=obj.parse_as_dict(); counts={}; _replace_bones(data,mapping,counts); n=sum(counts.values())
-                if not n: raise ValueError(f'لم توجد أسماء العظام المطلوبة في PathID {pid}.')
-                obj.patch(data); total+=n
+                if obj is None:
+                    raise ValueError(f'PathID المطلوب غير موجود: {pid}')
+                data=obj.parse_as_dict()
+                counts={}
+                _replace_bones(data,mapping,counts)
+                n=sum(counts.values())
+                if not n:
+                    raise ValueError(f'لم توجد أسماء العظام المطلوبة في PathID {pid}.')
+                obj.patch(data)
+                total+=n
             msg=f'تمت معالجة Avatar: {total} استبدال نصي.'
-        else: raise ValueError('الأداة غير معروفة.')
-        out=folder/f'{source.stem}_{action.upper()}{source.suffix}'; save_env_packed(env,out,session.get('packer','original')); session['filename']=out.name; record(msg,'success'); flash(msg+' تم حفظ نسخة جديدة.','success')
-    except Exception as e: flash('تعذر تنفيذ الأداة: '+str(e)[:500],'error')
+        else:
+            raise ValueError('الأداة غير معروفة.')
+        out=folder/f'{source.stem}_{action.upper()}{source.suffix}'
+        save_env_packed(env,out,session.get('packer','original'))
+        session['filename']=out.name
+        record(msg,'success')
+        flash(msg+' تم حفظ نسخة جديدة.','success')
+    except Exception as e:
+        flash('تعذر تنفيذ الأداة: '+str(e)[:500],'error')
     return redirect(url_for('dashboard'))
 
 @app.post('/zip-text')
@@ -639,32 +781,54 @@ def special_tool():
 def zip_text_replace():
     require_csrf()
     try:
-        up=request.files.get('archive'); search=request.form.get('search',''); replacement=request.form.get('replacement','')
-        if not up or not search: raise ValueError('ارفع ZIP وأدخل النص المطلوب البحث عنه.')
-        folder=workspace(); inp=folder/'text_input.zip'; up.save(inp); out=folder/'TEXT_REPLACED.zip'; changed=total=0
+        up=request.files.get('archive')
+        search=request.form.get('search','')
+        replacement=request.form.get('replacement','')
+        if not up or not search:
+            raise ValueError('ارفع ZIP وأدخل النص المطلوب البحث عنه.')
+        folder=workspace()
+        inp=folder/'text_input.zip'
+        up.save(inp)
+        out=folder/'TEXT_REPLACED.zip'
+        changed=total=0
         with zipfile.ZipFile(inp) as zin, zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as zout:
             infos=zin.infolist()
-            if len(infos)>5000 or sum(i.file_size for i in infos)>500*1024*1024: raise ValueError('ZIP يتجاوز حدود الأمان.')
+            if len(infos)>5000 or sum(i.file_size for i in infos)>500*1024*1024:
+                raise ValueError('ZIP يتجاوز حدود الأمان.')
             for info in infos:
                 data=zin.read(info.filename)
                 if not info.is_dir() and Path(info.filename).suffix.lower()=='.txt':
-                    try: txt=data.decode('utf-8-sig')
-                    except UnicodeDecodeError: txt=None
+                    try:
+                        txt=data.decode('utf-8-sig')
+                    except UnicodeDecodeError:
+                        txt=None
                     if txt is not None:
                         n=txt.count(search)
-                        if n: data=txt.replace(search,replacement).encode('utf-8'); changed+=1; total+=n
+                        if n:
+                            data=txt.replace(search,replacement).encode('utf-8')
+                            changed+=1
+                            total+=n
                 zout.writestr(info,data)
-        if not changed: out.unlink(missing_ok=True); raise ValueError('لم يتم العثور على النص في ملفات TXT.')
+        if not changed:
+            out.unlink(missing_ok=True)
+            raise ValueError('لم يتم العثور على النص في ملفات TXT.')
         record(f'استبدال نص داخل ZIP: {changed} ملف، {total} مرة.','success')
         return download_response(out)
-    except Exception as e: flash('فشل تعديل ZIP: '+str(e)[:400],'error'); return redirect(url_for('dashboard'))
+    except Exception as e:
+        flash('فشل تعديل ZIP: '+str(e)[:400],'error')
+        return redirect(url_for('dashboard'))
 
 @app.post('/packer')
 @login_required
 def set_packer():
-    require_csrf(); p=request.form.get('packer','original')
-    if p not in PACKERS: flash('طريقة الضغط غير معروفة.','error')
-    else: session['packer']=p; record('طريقة الحفظ التالية: '+p,'success'); flash('تم اختيار طريقة الحفظ: '+p,'success')
+    require_csrf()
+    p=request.form.get('packer','original')
+    if p not in PACKERS:
+        flash('طريقة الضغط غير معروفة.','error')
+    else:
+        session['packer']=p
+        record('طريقة الحفظ التالية: '+p,'success')
+        flash('تم اختيار طريقة الحفظ: '+p,'success')
     return redirect(url_for('dashboard'))
 
 @app.post("/compress-current")
@@ -690,7 +854,6 @@ def compress_current():
         flash("فشل الضغط والحفظ: " + str(exc)[:350], "error")
         return redirect(url_for("dashboard"))
 
-
 @app.post("/logout")
 @login_required
 def logout():
@@ -703,37 +866,20 @@ def logout():
 @app.errorhandler(413)
 def too_large(_):
     return "حجم الملف يتجاوز الحد الأقصى (100MB).", 413
-    # ===============================
-# CHIKO UABE - ANDROID DOWNLOAD FIX
-# ===============================
 
 def download_response(path):
     folder = workspace()
     path = Path(path).resolve()
-
     if not folder or path.parent != folder.resolve() or not path.is_file():
         raise ValueError("ملف التنزيل غير موجود.")
-
     token = secrets.token_urlsafe(24)
     downloads = session.get("download_tokens", {})
     downloads[token] = path.name
-
-    session["download_tokens"] = dict(
-        list(downloads.items())[-10:]
-    )
-
-    return redirect(
-        url_for("download_file", token=token),
-        code=303
-    )
-
-
-
+    session["download_tokens"] = dict(list(downloads.items())[-10:])
+    return redirect(url_for("download_file", token=token), code=303)
 
 # ===============================
 # CHIKO HEX EDITOR
-# Raw-byte editing is performed on a new workspace copy. The uploaded
-# source remains untouched; each save creates a new version.
 # ===============================
 
 HEX_PAGE_SIZE = 256
@@ -822,8 +968,12 @@ def hex_save():
         session["filename"] = output.name
         session["hex_version"] = version
         record(f"تم حفظ {total} بايت عبر Hex Editor.", "success")
-        return {"ok": True, "filename": output.name, "size": output.stat().st_size,
-                "changed_bytes": total}
+        return {
+            "ok": True,
+            "filename": output.name,
+            "size": output.stat().st_size,
+            "changed_bytes": total
+        }
     except (ValueError, TypeError, json.JSONDecodeError) as exc:
         return {"ok": False, "error": str(exc)}, 400
     except Exception as exc:
@@ -895,94 +1045,214 @@ def hex_search():
                 preview = sample.decode("utf-8", errors="replace")
                 preview = "".join(ch if ch.isprintable() else "·" for ch in preview)
                 previews.append({"offset": hit, "preview": preview})
-        return {"ok": True, "matches": hits, "previews": previews,
-                "truncated": False, "count": len(hits), "needle": needle.hex()}
+        return {
+            "ok": True,
+            "matches": hits,
+            "previews": previews,
+            "truncated": False,
+            "count": len(hits),
+            "needle": needle.hex()
+        }
     except (ValueError, OverflowError, UnicodeError) as exc:
         return {"ok": False, "error": str(exc)}, 400
-
 
 @app.post("/hex-replace")
 @login_required
 def hex_replace():
-    """Replace a fixed-length byte sequence in a new copy of the active file."""
+    """
+    استبدال بايتات داخل نسخة جديدة:
+    - إذا كان البديل أقصر: يكمل بصفر 00 حتى طول النص الأصلي.
+    - إذا كان أطول: يكتب فوق البايتات المجاورة ثم يضيف 00 00 00.
+    - لا يتم تحريك البيانات ولا يتغير حجم الملف.
+    """
     require_csrf()
     path = current_file()
     folder = workspace()
     if not path or not folder:
         abort(404)
+
     try:
         needle_hex = re.sub(r"[\s,:_-]", "", request.form.get("needle", ""))
         replacement_hex = re.sub(r"[\s,:_-]", "", request.form.get("replacement", ""))
-        if (not needle_hex or len(needle_hex) % 2 or
-                not re.fullmatch(r"[0-9a-fA-F]+", needle_hex)):
+
+        if (
+            not needle_hex or
+            len(needle_hex) % 2 or
+            not re.fullmatch(r"[0-9a-fA-F]+", needle_hex)
+        ):
             raise ValueError("قيمة البحث غير صالحة.")
-        if (not replacement_hex or len(replacement_hex) % 2 or
-                not re.fullmatch(r"[0-9a-fA-F]+", replacement_hex)):
+
+        if (
+            not replacement_hex or
+            len(replacement_hex) % 2 or
+            not re.fullmatch(r"[0-9a-fA-F]+", replacement_hex)
+        ):
             raise ValueError("قيمة الاستبدال غير صالحة.")
+
         needle = bytes.fromhex(needle_hex)
         replacement = bytes.fromhex(replacement_hex)
-        if len(replacement) > len(needle):
-            raise ValueError("النص الجديد أطول من النص الأصلي؛ اختر نصًا أقصر أو مساويًا له.")
-        # Preserve file size and offsets by padding the unused bytes with ASCII '.' (0x2E).
+
+        if not needle or not replacement:
+            raise ValueError("قيمة البحث أو الاستبدال فارغة.")
+
+        # تكوين البايتات التي ستُكتب فعلياً.
         if len(replacement) < len(needle):
-            replacement += b"." * (len(needle) - len(replacement))
+            write_data = replacement + (b"\x00" * (len(needle) - len(replacement)))
+        elif len(replacement) > len(needle):
+            write_data = replacement + b"\x00\x00\x00"
+        else:
+            write_data = replacement
+
+        if len(write_data) > HEX_MAX_PATCH_BYTES:
+            raise ValueError("حجم الاستبدال يتجاوز الحد المسموح.")
+
         replace_all = request.form.get("all", "0") == "1"
         offset_value = request.form.get("offset", "")
         size = path.stat().st_size
+
         if not replace_all:
             try:
                 offset = int(offset_value)
             except (TypeError, ValueError):
                 raise ValueError("حدد نتيجة بحث أولاً.")
-            if offset < 0 or offset + len(needle) > size:
-                raise ValueError("موضع الاستبدال خارج حدود الملف.")
+
+            if offset < 0 or offset + len(write_data) > size:
+                raise ValueError(
+                    "لا توجد مساحة كافية في نهاية الملف لكتابة الاستبدال والأصفار الثلاثة."
+                    if len(replacement) > len(needle)
+                    else "موضع الاستبدال خارج حدود الملف."
+                )
+
             with path.open("rb") as source:
                 source.seek(offset)
                 if source.read(len(needle)) != needle:
-                    raise ValueError("النص في هذا الموضع لم يعد مطابقًا؛ أعد البحث ثم حاول مجددًا.")
+                    raise ValueError(
+                        "النص في هذا الموضع لم يعد مطابقًا؛ أعد البحث ثم حاول مجددًا."
+                    )
+
             matches = [offset]
+
         else:
-            matches = []
+            # جمع مواضع التطابق من الملف الأصلي قبل إجراء أي كتابة.
+            candidates = []
             overlap = max(0, len(needle) - 1)
             carry = b""
             position = 0
+            chunk_size = 1024 * 1024
+
             with path.open("rb") as source:
                 while True:
-                    block = source.read(1024 * 1024)
+                    block = source.read(chunk_size)
                     if not block:
                         break
+
                     data = carry + block
                     base = position - len(carry)
                     start = 0
+
                     while True:
                         found = data.find(needle, start)
                         if found < 0:
                             break
+
                         absolute = base + found
-                        if absolute >= 0 and (not matches or absolute >= matches[-1] + len(needle)):
-                            matches.append(absolute)
-                        start = found + len(needle)
+                        if absolute >= 0:
+                            candidates.append(absolute)
+
+                        start = found + 1
+
                     carry = data[-overlap:] if overlap else b""
                     position += len(block)
-            if not matches:
+
+            if not candidates:
                 raise ValueError("لم يتم العثور على النص المطلوب استبداله.")
+
+            # منع تداخل مناطق الكتابة، وليس فقط تداخل النصوص الأصلية.
+            matches = []
+            last_write_end = -1
+
+            for candidate in candidates:
+                write_end = candidate + len(write_data)
+
+                if candidate < last_write_end:
+                    continue
+
+                if write_end > size:
+                    raise ValueError(
+                        f"لا توجد مساحة كافية للاستبدال عند العنوان {candidate}."
+                    )
+
+                matches.append(candidate)
+                last_write_end = write_end
+
+            if not matches:
+                raise ValueError("لم يتم العثور على مواضع صالحة للاستبدال.")
+
+        total_write = len(matches) * len(write_data)
+        if total_write > HEX_MAX_PATCH_BYTES:
+            raise ValueError(
+                "إجمالي حجم الاستبدال يتجاوز الحد المسموح. "
+                "قلّل عدد النتائج أو استبدلها على دفعات."
+            )
+
+        # تحقق نهائي من كل موضع قبل إنشاء النسخة المعدلة.
+        with path.open("rb") as source:
+            for offset in matches:
+                if offset < 0 or offset + len(write_data) > size:
+                    raise ValueError(f"موضع الاستبدال خارج حدود الملف: {offset}.")
+
+                source.seek(offset)
+                if source.read(len(needle)) != needle:
+                    raise ValueError(
+                        f"تغيرت البيانات عند العنوان {offset}. أعد البحث قبل الاستبدال."
+                    )
+
         version = int(session.get("hex_version", 0)) + 1
         output = folder / f"{path.stem}_HEX_{version}{path.suffix}"
+
+        # إنشاء نسخة من الملف الأصلي ثم الكتابة فوق البيانات في مواضعها.
         shutil.copy2(path, output)
+
         with output.open("r+b") as stream:
             for offset in matches:
                 stream.seek(offset)
-                stream.write(replacement)
+                written = stream.write(write_data)
+                if written != len(write_data):
+                    raise IOError(f"لم تكتمل الكتابة عند العنوان {offset}.")
+
+            stream.flush()
+            os.fsync(stream.fileno())
+
+        # التأكد أن حجم الملف لم يتغير.
+        if output.stat().st_size != size:
+            output.unlink(missing_ok=True)
+            raise ValueError("تغير حجم الملف بشكل غير متوقع؛ تم إلغاء النسخة الناتجة.")
+
         session["filename"] = output.name
         session["hex_version"] = version
-        record(f"تم استبدال {len(matches)} موضع عبر Hex Editor.", "success")
-        return {"ok": True, "filename": output.name, "count": len(matches),
-                "size": output.stat().st_size}
+
+        record(
+            f"تم استبدال {len(matches)} موضع عبر Hex Editor.",
+            "success"
+        )
+
+        return {
+            "ok": True,
+            "filename": output.name,
+            "count": len(matches),
+            "size": output.stat().st_size,
+            "written_bytes": total_write,
+            "replacement_length": len(replacement),
+            "write_length": len(write_data)
+        }
+
     except (ValueError, TypeError) as exc:
         return {"ok": False, "error": str(exc)}, 400
     except Exception as exc:
-        return {"ok": False, "error": "تعذر استبدال النص: " + str(exc)[:220]}, 500
-
+        return {
+            "ok": False,
+            "error": "تعذر استبدال النص: " + str(exc)[:220]
+        }, 500
 
 @app.get("/file-download/<token>")
 @login_required
@@ -1007,5 +1277,9 @@ def download_file(token):
         as_attachment=True,
         download_name=path.name
     )
+
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "10000")))
+    app.run(
+        host="0.0.0.0",
+        port=int(os.environ.get("PORT", "10000"))
+    )

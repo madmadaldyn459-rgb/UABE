@@ -865,6 +865,86 @@ def hex_search():
         return {"ok": False, "error": str(exc)}, 400
 
 
+@app.post("/hex-replace")
+@login_required
+def hex_replace():
+    """Replace a fixed-length byte sequence in a new copy of the active file."""
+    require_csrf()
+    path = current_file()
+    folder = workspace()
+    if not path or not folder:
+        abort(404)
+    try:
+        needle_hex = re.sub(r"[\s,:_-]", "", request.form.get("needle", ""))
+        replacement_hex = re.sub(r"[\s,:_-]", "", request.form.get("replacement", ""))
+        if (not needle_hex or len(needle_hex) % 2 or
+                not re.fullmatch(r"[0-9a-fA-F]+", needle_hex)):
+            raise ValueError("قيمة البحث غير صالحة.")
+        if (not replacement_hex or len(replacement_hex) % 2 or
+                not re.fullmatch(r"[0-9a-fA-F]+", replacement_hex)):
+            raise ValueError("قيمة الاستبدال غير صالحة.")
+        needle = bytes.fromhex(needle_hex)
+        replacement = bytes.fromhex(replacement_hex)
+        if len(needle) != len(replacement):
+            raise ValueError("يجب أن يكون طول النص الجديد مساويًا لطول النص الأصلي حتى لا تتغير إزاحات الملف.")
+        replace_all = request.form.get("all", "0") == "1"
+        offset_value = request.form.get("offset", "")
+        size = path.stat().st_size
+        if not replace_all:
+            try:
+                offset = int(offset_value)
+            except (TypeError, ValueError):
+                raise ValueError("حدد نتيجة بحث أولاً.")
+            if offset < 0 or offset + len(needle) > size:
+                raise ValueError("موضع الاستبدال خارج حدود الملف.")
+            with path.open("rb") as source:
+                source.seek(offset)
+                if source.read(len(needle)) != needle:
+                    raise ValueError("النص في هذا الموضع لم يعد مطابقًا؛ أعد البحث ثم حاول مجددًا.")
+            matches = [offset]
+        else:
+            matches = []
+            overlap = max(0, len(needle) - 1)
+            carry = b""
+            position = 0
+            with path.open("rb") as source:
+                while True:
+                    block = source.read(1024 * 1024)
+                    if not block:
+                        break
+                    data = carry + block
+                    base = position - len(carry)
+                    start = 0
+                    while True:
+                        found = data.find(needle, start)
+                        if found < 0:
+                            break
+                        absolute = base + found
+                        if absolute >= 0 and (not matches or absolute >= matches[-1] + len(needle)):
+                            matches.append(absolute)
+                        start = found + len(needle)
+                    carry = data[-overlap:] if overlap else b""
+                    position += len(block)
+            if not matches:
+                raise ValueError("لم يتم العثور على النص المطلوب استبداله.")
+        version = int(session.get("hex_version", 0)) + 1
+        output = folder / f"{path.stem}_HEX_{version}{path.suffix}"
+        shutil.copy2(path, output)
+        with output.open("r+b") as stream:
+            for offset in matches:
+                stream.seek(offset)
+                stream.write(replacement)
+        session["filename"] = output.name
+        session["hex_version"] = version
+        record(f"تم استبدال {len(matches)} موضع عبر Hex Editor.", "success")
+        return {"ok": True, "filename": output.name, "count": len(matches),
+                "size": output.stat().st_size}
+    except (ValueError, TypeError) as exc:
+        return {"ok": False, "error": str(exc)}, 400
+    except Exception as exc:
+        return {"ok": False, "error": "تعذر استبدال النص: " + str(exc)[:220]}, 500
+
+
 @app.get("/file-download/<token>")
 @login_required
 def download_file(token):

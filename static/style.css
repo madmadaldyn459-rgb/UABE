@@ -262,59 +262,86 @@ html[dir="ltr"] .file-drop-title,html[dir="ltr"] .file-drop-hint,html[dir="ltr"]
 }
 
 /* =========================================================
-   HEX EDITOR V10 — reliable two-axis touch scrolling
-   Keep HEX and ASCII in one wide row; swipe horizontally
-   inside the byte viewport to reveal the complete ASCII names.
+   HEX EDITOR V11 — full-width readable ASCII names
+   HEX stays compact; decoded text gets its own full-width line.
 ========================================================= */
-.hex-view{min-width:0;max-width:100%;overflow:hidden}
+.hex-view{width:100%;min-width:0;max-width:100%;overflow:hidden}
 .hex-view-head{
-  width:max-content;
-  min-width:100%;
-  grid-template-columns:76px 420px 260px;
-  gap:10px;
+  display:grid;
+  grid-template-columns:68px minmax(0,1fr);
+  gap:7px;
+  width:100%;min-width:0;
+  padding:10px 9px;
+  align-items:center;
+}
+.hex-view-head span{white-space:nowrap}
+.hex-view-head span:nth-child(2){text-align:center}
+.hex-view-head span:last-child{
+  grid-column:1/-1;
+  text-align:left;
+  padding:7px 2px 0;
+  border-top:1px solid rgba(167,150,255,.18);
+  margin-top:5px;
 }
 .hex-rows{
-  display:block;
-  width:100%;
-  max-width:100%;
-  overflow-x:auto !important;
-  overflow-y:auto !important;
+  display:block;width:100%;max-width:100%;min-width:0;
+  max-height:min(58vh,620px);min-height:230px;
+  overflow-x:hidden!important;overflow-y:auto!important;
   -webkit-overflow-scrolling:touch;
   overscroll-behavior:contain;
-  overscroll-behavior-x:contain;
-  touch-action:pan-x pan-y;
+  touch-action:pan-y;
   scrollbar-width:thin;
   scrollbar-color:#7864c7 #10101b;
 }
 .hex-row{
-  display:grid;
-  width:max-content;
-  min-width:766px;
-  grid-template-columns:76px 420px 260px;
-  gap:10px;
-  padding:8px 10px;
+  display:grid;width:100%;min-width:0;
+  grid-template-columns:68px minmax(0,1fr);
+  gap:6px;align-items:start;
+  padding:8px 9px;
+  border-bottom:1px solid rgba(150,160,190,.10);
+}
+.hex-address{
+  display:block;min-width:0;padding-top:5px;
+  color:#9ca9bf;font-size:9px;letter-spacing:0;
+  white-space:nowrap;overflow:hidden;
 }
 .hex-byte-grid{
-  width:420px;
-  min-width:420px;
-  grid-template-columns:repeat(24,minmax(0,1fr));
-  gap:3px;
+  display:grid;width:100%;min-width:0;
+  grid-template-columns:repeat(16,minmax(0,1fr));
+  gap:2px;direction:ltr;
 }
-.hex-byte{font-size:9px;min-width:0;padding:4px 1px}
+.hex-byte{
+  display:block;min-width:0;width:100%;padding:4px 0;
+  font-size:9px;line-height:1.35;text-align:center;
+}
 .hex-ascii{
-  width:260px;
-  min-width:260px;
-  max-width:none;
-  padding-left:12px;
-  overflow:visible;
-  white-space:pre;
-  font-size:11px;
-  line-height:1.6;
-  letter-spacing:0;
+  display:block;grid-column:1/-1;
+  width:100%;min-width:0;max-width:100%;box-sizing:border-box;
+  margin-top:5px;padding:7px 9px 5px;
+  border-left:2px solid rgba(167,150,255,.55);
+  border-radius:0 6px 6px 0;
+  background:rgba(12,16,31,.58);
+  color:#eef1ff;
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+  font-size:12px;line-height:1.65;letter-spacing:.015em;
+  direction:ltr;text-align:left;
+  white-space:normal;overflow-wrap:anywhere;word-break:break-all;
+  overflow:visible;text-overflow:clip;
 }
+.hex-pager{gap:10px}
 @media(max-width:520px){
-  .hex-view-head{grid-template-columns:76px 420px 260px;gap:10px}
-  .hex-row{min-width:766px;grid-template-columns:76px 420px 260px;gap:10px;padding-inline:10px}
-  .hex-byte-grid{width:420px;min-width:420px}
-  .hex-ascii{width:260px;min-width:260px;font-size:11px}
+ .hex-view-head,.hex-row{grid-template-columns:62px minmax(0,1fr);gap:5px;padding-inline:7px}
+ .hex-view-head{font-size:9px}
+ .hex-address{font-size:8px}
+ .hex-byte-grid{gap:1px}
+ .hex-byte{font-size:8px;padding:4px 0}
+ .hex-ascii{font-size:11px;line-height:1.7;padding:7px 7px 5px}
 }
+
+/* HEX search & fixed-length text replacement */
+.hex-byte.search-hit{outline:2px solid #a78bfa!important;background:#49358f!important;color:#fff!important;box-shadow:0 0 0 2px #a78bfa55,0 0 12px #8b5cf6aa;position:relative;z-index:1}
+.hex-replace-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:2px}
+.hex-replace-actions .btn{min-width:0;white-space:normal;line-height:1.4;padding:10px 8px;font-size:12px}
+.hex-replace-actions .btn:disabled{opacity:.4;cursor:not-allowed;filter:saturate(.4)}
+@media(max-width:520px){.hex-replace-actions{grid-template-columns:1fr}.hex-search-dialog{max-height:78dvh}}
+.hex-hit-list .btn.active{border-color:#a78bfa;background:#3a2b70;color:#fff;box-shadow:0 0 0 2px #8b5cf655}

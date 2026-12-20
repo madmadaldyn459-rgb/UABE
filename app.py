@@ -847,7 +847,7 @@ def hex_search():
                 data = carry + block
                 base_offset = position - len(carry)
                 start = 0
-                while len(hits) < 500:
+                while True:
                     found = data.find(needle, start)
                     if found < 0:
                         break
@@ -855,8 +855,6 @@ def hex_search():
                     if absolute >= 0:
                         hits.append(absolute)
                     start = found + 1
-                if len(hits) >= 500:
-                    break
                 carry = data[-overlap:] if overlap else b""
                 position += len(block)
         previews = []
@@ -868,7 +866,7 @@ def hex_search():
                 preview = "".join(ch if ch.isprintable() else "·" for ch in preview)
                 previews.append({"offset": hit, "preview": preview})
         return {"ok": True, "matches": hits, "previews": previews,
-                "truncated": len(hits) >= 500, "count": len(hits), "needle": needle.hex()}
+                "truncated": False, "count": len(hits), "needle": needle.hex()}
     except (ValueError, OverflowError, UnicodeError) as exc:
         return {"ok": False, "error": str(exc)}, 400
 

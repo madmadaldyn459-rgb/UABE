@@ -5,7 +5,7 @@
  if(!rows)return;
  const state={offset:0,size:0,bytes:new Map(),original:new Map(),selected:null,nibble:0,undo:[],clipboard:[],searchHits:[],searchIndex:0,loading:false};
  const PAGE=512;
- const BYTES_PER_ROW=16;
+ const BYTES_PER_ROW=24;
  const tr=(ar,en)=>((localStorage.getItem("chiko_uabe_language")||"ar")==="en"?en:ar);
  const status=(ar,en)=>{$("hexStatus").textContent=tr(ar,en);};
  const hex=n=>n.toString(16).padStart(2,"0").toUpperCase();

@@ -227,3 +227,36 @@ html[dir="ltr"] .file-drop-title,html[dir="ltr"] .file-drop-hint,html[dir="ltr"]
 .hex-search-fields{min-width:0}
 .hex-search-fields>*{min-width:0}
 .hex-search-fields input{box-sizing:border-box}
+
+
+/* =========================================================
+   HEX EDITOR V9 — separated columns and wider readable text
+========================================================= */
+.hex-view{overflow:hidden}
+.hex-view-head,.hex-row{
+ display:grid;
+ grid-template-columns:82px minmax(330px,1fr) minmax(180px,210px);
+ gap:10px;
+ align-items:center;
+}
+.hex-view-head{padding:11px 12px}
+.hex-view-head span:nth-child(2){text-align:center}
+.hex-view-head span:last-child{padding-left:12px;text-align:left}
+.hex-rows{overflow:auto;overflow-x:auto;scrollbar-width:thin}
+.hex-row{min-width:620px;padding:7px 12px;gap:10px}
+.hex-address{font-size:10px;letter-spacing:0;white-space:nowrap;color:#9ca9bf}
+.hex-byte-grid{display:grid;grid-template-columns:repeat(24,minmax(12px,1fr));gap:2px;min-width:0}
+.hex-byte{font-size:9px;min-width:12px;padding:4px 0;line-height:1.35}
+.hex-ascii{
+ display:block;min-width:0;width:100%;box-sizing:border-box;
+ padding-left:12px;border-left:1px solid rgba(167,150,255,.22);
+ color:#d2d9e8;font-size:10px;line-height:1.5;letter-spacing:0;
+ white-space:pre;overflow:visible;text-overflow:clip;
+}
+@media(max-width:520px){
+ .hex-view-head,.hex-row{grid-template-columns:76px minmax(330px,1fr) 180px;gap:8px}
+ .hex-row{min-width:610px;padding-inline:9px}
+ .hex-address{font-size:9px}
+ .hex-byte{font-size:8px}
+ .hex-ascii{font-size:9px;padding-left:9px}
+}

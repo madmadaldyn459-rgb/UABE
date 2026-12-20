@@ -226,10 +226,27 @@ def dashboard():
             objects = all_objects[start:start + PAGE_SIZE]
         except Exception as exc:
             flash("تعذرت قراءة قائمة الكائنات: " + str(exc)[:220], "error")
-    return render_template("dashboard.html", filename=session.get("filename"), objects=objects,
+    active_path = current_file()
+    file_size = None
+    if active_path:
+        size = active_path.stat().st_size
+        file_size = (f"{size / (1024*1024):.2f} MB" if size >= 1024*1024 else f"{size / 1024:.1f} KB")
+    return render_template("dashboard.html", filename=session.get("filename"), file_size=file_size, objects=objects,
         total=total, page=page, pages=pages, query=query, sort=sort,
         history=session.get("history", []), csrf=session.get("csrf"),
         current_packer=session.get("packer", "original"), session_exports=session.get("exports", []), export_items=session.get("export_items", []))
+
+@app.post("/clear-file")
+@login_required
+def clear_file():
+    require_csrf()
+    old = workspace()
+    if old:
+        shutil.rmtree(old, ignore_errors=True)
+    for key in ("workspace", "filename", "history", "exports", "export_items"):
+        session.pop(key, None)
+    flash("تم إغلاق الملف الحالي. يمكنك اختيار ملف جديد.", "success")
+    return redirect(url_for("dashboard"))
 
 @app.post("/upload")
 @login_required

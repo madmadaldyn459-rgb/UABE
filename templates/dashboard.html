@@ -1,910 +1,142 @@
-
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#090910">
-<meta name="color-scheme" content="dark">
-<title>CHIKO UABE | Workspace</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CHIKO UABE | مساحة العمل</title>
 <link rel="stylesheet" href="{{url_for('static',filename='style.css')}}">
 </head>
-
 <body>
 <canvas id="particles"></canvas>
-
-<main class="wrap dashboard">
-
-<!-- HEADER -->
-<header class="row topbar dashboard-topbar">
-
-  <div class="language-bar compact">
-    <label for="languageSelect">🌐</label>
-    <select id="languageSelect" aria-label="Choose language">
-      <option value="ar">العربية</option>
-      <option value="en">English</option>
-      <option value="fr">Français</option>
-      <option value="hi">हिन्दी</option>
-      <option value="es">Español</option>
-      <option value="de">Deutsch</option>
-    </select>
-  </div>
-
-  <div class="brand">
-    <div class="logo">CU</div>
-    <div class="brand-info">
-      <div class="eyebrow">ADVANCED UNITY TOOLKIT</div>
-      <h1>CHIKO UABE</h1>
-      <div class="muted">مركز إدارة وتعديل ملفات Unity</div>
-    </div>
-  </div>
-
-  <form method="post" action="{{url_for('logout')}}" class="logout-form">
-    <input type="hidden" name="csrf" value="{{csrf}}">
-    <button class="btn secondary logout-btn" type="submit">
-      <span>↪</span> تسجيل الخروج
-    </button>
-  </form>
-
+<main class="wrap">
+<header class="row topbar">
+  <div class="language-bar compact"><label for="languageSelect">🌐</label><select id="languageSelect" aria-label="Choose language"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option><option value="hi">हिन्दी</option><option value="es">Español</option><option value="de">Deutsch</option></select></div>
+  <div class="brand"><div class="logo">CU</div><div><div class="eyebrow">ADVANCED UNITY TOOLKIT</div><h1>CHIKO UABE</h1><div class="muted">مركز أدوات Unity — اختر القسم ثم الأداة التي تريدها</div></div></div>
+  <form method="post" action="{{url_for('logout')}}"><input type="hidden" name="csrf" value="{{csrf}}"><button class="btn secondary" type="submit">تسجيل الخروج</button></form>
 </header>
 
-<!-- NOTIFICATIONS -->
-{% for category,message in get_flashed_messages(with_categories=true) %}
-<div class="flash {{category}}">{{message}}</div>
-{% endfor %}
+{% for category,message in get_flashed_messages(with_categories=true) %}<div class="flash {{category}}">{{message}}</div>{% endfor %}
 
-<!-- WELCOME -->
-<section class="dashboard-intro">
-  <div>
-    <div class="eyebrow">CONTROL CENTER / OVERVIEW</div>
-    <h2>مساحة العمل</h2>
-    <p class="muted">كل أدواتك في مكان واحد. ارفع ملف Unity وابدأ بإدارته وتعديله.</p>
-  </div>
-  <div class="intro-mark">CHIKO<span>.</span></div>
-</section>
-
-<!-- STATUS -->
 <section class="grid status-grid">
-
-  <div class="glass stat status-engine">
-    <span class="stat-icon">◉</span>
-    <div>
-      <span>حالة المحرك</span>
-      <strong style="color:var(--good)">● جاهز</strong>
-    </div>
-  </div>
-
-  <div class="glass stat status-count">
-    <span class="stat-icon">▦</span>
-    <div>
-      <span>عدد الكائنات</span>
-      <strong>{{total}}</strong>
-    </div>
-  </div>
-
-  <div class="glass stat status-file">
-    <span class="stat-icon">▤</span>
-    <div>
-      <span>الملف المفتوح</span>
-      <strong class="filename">{{filename or 'لم ترفع ملفاً بعد'}}</strong>
-    </div>
-  </div>
-
+  <div class="glass stat"><span>حالة المحرك</span><strong style="color:var(--good)">● جاهز</strong></div>
+  <div class="glass stat"><span>عدد الكائنات</span><strong>{{total}}</strong></div>
+  <div class="glass stat"><span>الملف المفتوح</span><strong class="filename">{{filename or 'لم ترفع ملفاً بعد'}}</strong></div>
 </section>
 
-<!-- UPLOAD -->
 <section class="glass card upload-card">
-
-  <div class="section-head">
-    <div>
-      <div class="eyebrow">WORKSPACE / IMPORT</div>
-      <h2>١. رفع ملف Unity</h2>
-      <p class="muted">ابدأ برفع ملفك لقراءته وتحميل الكائنات الموجودة بداخله.</p>
-    </div>
-    <span class="step-icon">01</span>
-  </div>
-
-  <form method="post" action="{{url_for('upload')}}" enctype="multipart/form-data" class="upload-form">
+  <div class="section-head"><div><div class="eyebrow">البداية</div><h2>١. رفع ملف Unity</h2><p class="muted">اختر ملفك من الهاتف أو الكمبيوتر. لا يشترط اسم امتداد محدد؛ سيحاول المحرك قراءة محتواه.</p></div><span class="step-icon">01</span></div>
+  <form method="post" action="{{url_for('upload')}}" enctype="multipart/form-data">
     <input type="hidden" name="csrf" value="{{csrf}}">
-    <label>اختر الملف</label>
-    <input type="file" name="file" required>
-    <button class="btn primary-action" type="submit">
-      <span>↑</span> رفع الملف وقراءته
-    </button>
+    <label>اختر الملف</label><input type="file" name="file" required>
+    <button class="btn primary-action" type="submit">رفع الملف وقراءته</button>
   </form>
-
-  <div class="tip">
-    <b>✦ ماذا بعد الرفع؟</b>
-    <p>إذا نجحت القراءة ستظهر قائمة الكائنات وعددها، ويمكنك بعدها استخدام أدوات المستكشف والتعديل.</p>
-  </div>
-
+  <div class="tip"><b>ماذا بعد الرفع؟</b> إذا نجحت القراءة ستظهر قائمة الكائنات وعددها، وبعدها افتح أي قسم أدناه لتنفيذ عملية.</div>
 </section>
 
-<!-- OBJECT EXPLORER -->
 {% if filename %}
 <section class="glass card explorer">
-
-  <div class="section-head explorer-heading">
-    <div>
-      <div class="eyebrow">UNITY OBJECT MANAGER</div>
-      <h2>٢. مستكشف الكائنات</h2>
-      <p class="muted">استعرض كائنات الملف وابحث عنها وعدّلها أو نفّذ عمليات جماعية.</p>
-    </div>
-    <span class="pill">{{total}} OBJECTS</span>
+ <div class="section-head"><div><div class="eyebrow">استعراض الملف</div><h2>٢. مستكشف الكائنات</h2><p class="muted">ابحث عن العنصر بواسطة PathID أو Type أو الاسم، ثم اضغط «فتح / تعديل».</p></div><span class="pill">{{total}} OBJECTS</span></div>
+ <form method="get" class="formgrid">
+  <div><label>كلمة البحث</label><input name="q" value="{{query}}" placeholder="اكتب PathID أو Type أو Name"></div>
+  <div><label>ترتيب النتائج</label><select name="sort"><option value="original" {%if sort=='original'%}selected{%endif%}>الترتيب الأصلي</option><option value="path_asc" {%if sort=='path_asc'%}selected{%endif%}>PathID تصاعدي</option><option value="path_desc" {%if sort=='path_desc'%}selected{%endif%}>PathID تنازلي</option><option value="type" {%if sort=='type'%}selected{%endif%}>حسب النوع</option><option value="name" {%if sort=='name'%}selected{%endif%}>حسب الاسم</option></select></div>
+  <div class="actions"><button class="btn" type="submit">بحث وترتيب</button><a class="btn secondary" href="{{url_for('dashboard')}}">مسح البحث</a></div>
+ </form>
+ <div class="pathid-help"><b>طريقة الاستخدام:</b> اضغط على أي PathID لعرض خياراته، أو حدّد عدة عناصر بالمربعات ثم نفّذ استبدالاً جماعياً.</div>
+ <div class="tablebox"><table><thead><tr><th><input type="checkbox" id="selectAllPathIds" aria-label="تحديد كل عناصر الصفحة"></th><th>#</th><th>PathID</th><th>النوع</th><th>الاسم</th><th>الخيارات</th></tr></thead><tbody>{%for obj in objects%}<tr><td><input class="path-check" type="checkbox" value="{{obj.path_id}}" aria-label="تحديد PathID {{obj.path_id}}"></td><td>{{(page-1)*100+loop.index}}</td><td><button type="button" class="pid pid-action" data-pid="{{obj.path_id}}" data-type="{{obj.type_name|e}}" data-name="{{obj.name|e}}">{{obj.path_id}}</button></td><td><span class="pill">{{obj.type_name}}</span></td><td>{{obj.name}}</td><td><button type="button" class="btn small open-path-actions" data-pid="{{obj.path_id}}" data-type="{{obj.type_name|e}}" data-name="{{obj.name|e}}">خيارات</button></td></tr>{%else%}<tr><td colspan="6" class="empty">لا توجد نتائج مطابقة.</td></tr>{%endfor%}</tbody></table></div>
+ <div class="bulk-panel">
+  <div class="bulk-head"><b>إجراءات العناصر المحددة</b><span id="selectedPathCount">لم تحدد أي عنصر</span></div>
+  <div class="bulk-actions-grid">
+   <form method="post" action="{{url_for('export_objects')}}" id="selectedExportForm">
+    <input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="scope" value="ids"><input type="hidden" name="path_ids" id="selectedExportPathIds">
+    <label>صيغة استخراج العناصر المحددة</label><select name="format"><option value="json">JSON</option><option value="txt">TXT</option></select>
+    <button class="btn" type="submit">استخراج المحدد وتنزيل ZIP</button>
+    <p class="muted small-note">يتم استخراج كل PathID اخترتها في ملف ZIP، بالصيغة التي تحددها.</p>
+   </form>
+   <form method="post" action="{{url_for('batch_replace')}}" enctype="multipart/form-data" id="selectedReplaceForm">
+    <input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="scope" value="ids"><input type="hidden" name="path_ids" id="selectedPathIds">
+    <label>صيغة الاستبدال</label><select name="format"><option value="json">JSON</option><option value="txt">TXT</option></select><label>ملف الاستبدال</label><input type="file" name="replacement" accept=".txt,.json" required>
+    <button class="btn" type="submit" onclick="return confirm('سيتم تطبيق نفس الملف على كل PathID المحددة. هل تريد المتابعة؟')">استبدال المحدد</button>
+    <p class="muted small-note">سيُطبّق الملف نفسه على جميع العناصر التي اخترتها.</p>
+   </form>
   </div>
-
-  <!-- SEARCH -->
-  <div class="explorer-search">
-
-    <div class="subsection-heading">
-      <span class="subsection-icon">⌕</span>
-      <div>
-        <h3>البحث والتصفية</h3>
-        <p class="muted">استخدم PathID أو النوع أو الاسم للوصول إلى العنصر.</p>
-      </div>
-    </div>
-
-    <form method="get" class="formgrid">
-
-      <div>
-        <label>كلمة البحث</label>
-        <input name="q" value="{{query}}" placeholder="اكتب PathID أو Type أو Name">
-      </div>
-
-      <div>
-        <label>ترتيب النتائج</label>
-        <select name="sort">
-          <option value="original" {%if sort=='original'%}selected{%endif%}>الترتيب الأصلي</option>
-          <option value="path_asc" {%if sort=='path_asc'%}selected{%endif%}>PathID تصاعدي</option>
-          <option value="path_desc" {%if sort=='path_desc'%}selected{%endif%}>PathID تنازلي</option>
-          <option value="type" {%if sort=='type'%}selected{%endif%}>حسب النوع</option>
-          <option value="name" {%if sort=='name'%}selected{%endif%}>حسب الاسم</option>
-        </select>
-      </div>
-
-      <div class="actions">
-        <button class="btn primary-action" type="submit">⌕ بحث وترتيب</button>
-        <a class="btn secondary" href="{{url_for('dashboard')}}">مسح البحث</a>
-      </div>
-
-    </form>
-  </div>
-
-  <!-- HELP -->
-  <div class="pathid-help">
-    <span class="help-icon">ⓘ</span>
-    <div>
-      <b>طريقة الاستخدام</b>
-      <p>افتح خيارات أي PathID لتنفيذ عملية عليه، أو حدّد عدة عناصر لتنفيذ استخراج أو استبدال جماعي.</p>
-    </div>
-  </div>
-
-  <!-- PATHID TOOLBAR -->
-  <div class="path-list-toolbar">
-
-    <div class="subsection-heading">
-      <span class="subsection-icon">▤</span>
-      <div>
-        <h3>قائمة الكائنات</h3>
-        <p class="muted">العناصر الموجودة في الملف الحالي.</p>
-      </div>
-    </div>
-
-    <button
-      type="button"
-      class="btn secondary path-toggle-btn"
-      id="togglePathList"
-      aria-expanded="true"
-      aria-controls="pathListPanel">
-      <span class="toggle-icon" id="pathToggleIcon">⌃</span>
-      <span id="pathToggleText">إخفاء القائمة</span>
-    </button>
-
-  </div>
-
-  <!-- PATHID LIST -->
-  <div id="pathListPanel" class="path-list-panel">
-
-    <div class="tablebox">
-      <table>
-        <thead>
-          <tr>
-            <th><input type="checkbox" id="selectAllPathIds" aria-label="تحديد كل عناصر الصفحة"></th>
-            <th>#</th>
-            <th>PathID</th>
-            <th>النوع</th>
-            <th>الاسم</th>
-            <th>الخيارات</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          {%for obj in objects%}
-          <tr>
-            <td>
-              <input class="path-check" type="checkbox" value="{{obj.path_id}}" aria-label="تحديد PathID {{obj.path_id}}">
-            </td>
-
-            <td>{{(page-1)*100+loop.index}}</td>
-
-            <td>
-              <button
-                type="button"
-                class="pid pid-action"
-                data-pid="{{obj.path_id}}"
-                data-type="{{obj.type_name|e}}"
-                data-name="{{obj.name|e}}">
-                {{obj.path_id}}
-              </button>
-            </td>
-
-            <td><span class="pill">{{obj.type_name}}</span></td>
-            <td>{{obj.name}}</td>
-
-            <td>
-              <button
-                type="button"
-                class="btn small open-path-actions"
-                data-pid="{{obj.path_id}}"
-                data-type="{{obj.type_name|e}}"
-                data-name="{{obj.name|e}}">
-                خيارات
-              </button>
-            </td>
-          </tr>
-
-          {%else%}
-          <tr>
-            <td colspan="6" class="empty">لا توجد نتائج مطابقة.</td>
-          </tr>
-          {%endfor%}
-        </tbody>
-      </table>
-    </div>
-
-    <!-- PAGINATION -->
-    <div class="row pager">
-      <span class="muted">الصفحة {{page}} من {{pages}}</span>
-
-      <div class="actions">
-        {%if page>1%}
-        <a class="btn secondary small" href="{{url_for('dashboard',q=query,sort=sort,page=page-1)}}">السابق</a>
-        {%endif%}
-
-        {%if page<pages%}
-        <a class="btn secondary small" href="{{url_for('dashboard',q=query,sort=sort,page=page+1)}}">التالي</a>
-        {%endif%}
-      </div>
-    </div>
-
-  </div>
-
-  <!-- BULK ACTIONS -->
-  <div class="bulk-panel">
-
-    <div class="bulk-head">
-      <div>
-        <h3>إجراءات العناصر المحددة</h3>
-        <p class="muted">حدد العناصر من القائمة لتنفيذ العمليات عليها.</p>
-      </div>
-      <span id="selectedPathCount">لم تحدد أي عنصر</span>
-    </div>
-
-    <div class="bulk-actions-grid">
-
-      <!-- BULK EXPORT -->
-      <form method="post" action="{{url_for('export_objects')}}" id="selectedExportForm">
-
-        <input type="hidden" name="csrf" value="{{csrf}}">
-        <input type="hidden" name="scope" value="ids">
-        <input type="hidden" name="path_ids" id="selectedExportPathIds">
-
-        <div class="tool-form-heading">
-          <span>⇩</span>
-          <h4>استخراج العناصر</h4>
-        </div>
-
-        <label>صيغة استخراج العناصر المحددة</label>
-
-        <select name="format">
-          <option value="json">JSON</option>
-          <option value="txt">TXT</option>
-        </select>
-
-        <button class="btn primary-action" type="submit">استخراج المحدد وتنزيل ZIP</button>
-
-        <p class="muted small-note">يتم استخراج كل PathID اخترتها في ملف ZIP بالصيغة التي تحددها.</p>
-
-      </form>
-
-      <!-- BULK REPLACE -->
-      <form method="post" action="{{url_for('batch_replace')}}" enctype="multipart/form-data" id="selectedReplaceForm">
-
-        <input type="hidden" name="csrf" value="{{csrf}}">
-        <input type="hidden" name="scope" value="ids">
-        <input type="hidden" name="path_ids" id="selectedPathIds">
-
-        <div class="tool-form-heading">
-          <span>⇄</span>
-          <h4>استبدال العناصر</h4>
-        </div>
-
-        <label>صيغة الاستبدال</label>
-
-        <select name="format">
-          <option value="json">JSON</option>
-          <option value="txt">TXT</option>
-        </select>
-
-        <label>ملف الاستبدال</label>
-        <input type="file" name="replacement" accept=".txt,.json" required>
-
-        <button class="btn primary-action" type="submit" onclick="return confirm('سيتم تطبيق نفس الملف على كل PathID المحددة. هل تريد المتابعة؟')">استبدال المحدد</button>
-
-        <p class="muted small-note">سيُطبّق الملف نفسه على جميع العناصر التي اخترتها.</p>
-
-      </form>
-
-    </div>
-  </div>
-
-  <!-- PATHID DIALOG -->
-  <dialog id="pathActionDialog" class="path-dialog">
-
-    <div class="dialog-top">
-      <div>
-        <div class="eyebrow">PATHID ACTIONS</div>
-        <h3>خيارات العنصر</h3>
-        <p class="muted" id="pathDialogMeta"></p>
-      </div>
-
-      <button type="button" class="dialog-close" id="closePathDialog" aria-label="إغلاق">×</button>
-    </div>
-
-    <div class="dialog-actions">
-
-      <a class="btn secondary" id="viewPathObject" href="#">↗ عرض / تحرير</a>
-
-      <form method="post" action="{{url_for('download_dump')}}">
-
-        <input type="hidden" name="csrf" value="{{csrf}}">
-        <input type="hidden" name="path_id" id="extractPathId">
-
-        <label>صيغة الاستخراج</label>
-
-        <select name="format">
-          <option value="json">JSON</option>
-          <option value="txt">TXT</option>
-        </select>
-
-        <button class="btn primary-action" type="submit">استخراج وتنزيل</button>
-
-      </form>
-
-      <form method="post" action="{{url_for('replace_one')}}" enctype="multipart/form-data">
-
-        <input type="hidden" name="csrf" value="{{csrf}}">
-        <input type="hidden" name="path_id" id="replacePathId">
-
-        <label>صيغة الاستبدال</label>
-
-        <select name="format">
-          <option value="json">JSON</option>
-          <option value="txt">TXT</option>
-        </select>
-
-        <label>ملف الاستبدال</label>
-        <input type="file" name="replacement" accept=".txt,.json" required>
-
-        <button class="btn primary-action" type="submit">استبدال هذا العنصر</button>
-
-      </form>
-
-    </div>
-  </dialog>
-
+ </div>
+ <dialog id="pathActionDialog" class="path-dialog"><div class="dialog-top"><div><div class="eyebrow">PATHID ACTIONS</div><h3>خيارات العنصر</h3><p class="muted" id="pathDialogMeta"></p></div><button type="button" class="dialog-close" id="closePathDialog" aria-label="إغلاق">×</button></div><div class="dialog-actions"><a class="btn secondary" id="viewPathObject" href="#">عرض / تحرير</a><form method="post" action="{{url_for('download_dump')}}"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="path_id" id="extractPathId"><label>صيغة الاستخراج</label><select name="format"><option value="json">JSON</option><option value="txt">TXT</option></select><button class="btn" type="submit">استخراج وتنزيل</button></form><form method="post" action="{{url_for('replace_one')}}" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="path_id" id="replacePathId"><label>صيغة الاستبدال</label><select name="format"><option value="json">JSON</option><option value="txt">TXT</option></select><label>ملف الاستبدال</label><input type="file" name="replacement" accept=".txt,.json" required><button class="btn" type="submit">استبدال هذا العنصر</button></form></div></dialog>
+ <div class="row pager"><span class="muted">الصفحة {{page}} من {{pages}}</span><div class="actions">{%if page>1%}<a class="btn secondary small" href="{{url_for('dashboard',q=query,sort=sort,page=page-1)}}">السابق</a>{%endif%}{%if page<pages%}<a class="btn secondary small" href="{{url_for('dashboard',q=query,sort=sort,page=page+1)}}">التالي</a>{%endif%}</div></div>
 </section>
 {% endif %}
 
-<!-- TOOL CENTER -->
-<div class="section-title dashboard-section-title">
-  <div class="eyebrow">CHIKO TOOL CENTER</div>
-  <h2>٣. مركز الأدوات</h2>
-  <p class="muted">اختر القسم المناسب للوصول إلى الأدوات المتخصصة.</p>
-</div>
+<div class="section-title"><div class="eyebrow">الأدوات</div><h2>٣. اختر ما تريد فعله</h2><p class="muted">كل زر يفتح الأدوات التابعة له. اضغط على اسم القسم لعرض الخيارات.</p></div>
 
-<!-- EXPORT -->
-<details class="glass tool-group" id="extractGroup">
-
-  <summary>
-    <span class="group-symbol">⇩</span>
-    <span class="group-copy">
-      <b>الاستخراج</b>
-      <small>استخراج عنصر واحد أو مجموعة بصيغة TXT أو JSON</small>
-    </span>
-    <span class="chevron">＋</span>
-  </summary>
-
-  <div class="group-content">
-
-    <div class="tool-card">
-      <h3>استخراج عنصر واحد</h3>
-      <p class="muted">أدخل PathID ثم اختر TXT أو JSON. متاح لجميع الأنواع؛ TXT للأنواع غير النصية يحفظ بنية JSON داخل ملف نصي.</p>
-
-      <form method="post" action="{{url_for('download_dump')}}" class="formgrid">
-
-        <input type="hidden" name="csrf" value="{{csrf}}">
-
-        <div>
-          <label>PathID</label>
-          <input name="path_id" inputmode="numeric" placeholder="مثال: 123456789" required>
-        </div>
-
-        <div>
-          <label>صيغة البيانات</label>
-          <select name="format">
-            <option value="json">JSON</option>
-            <option value="txt">TXT</option>
-          </select>
-        </div>
-
-        <div class="form-end">
-          <button class="btn primary-action" type="submit">استخراج وتنزيل العنصر</button>
-        </div>
-
-      </form>
-    </div>
-
-    <div class="tool-card">
-      <h3>استخراج مجموعة عناصر</h3>
-      <p class="muted">اختر العناصر بواسطة PathID أو Type أو Name، أو اختر الكل. حدد TXT أو JSON؛ الصيغتان متاحتان لجميع الأنواع. ستحصل على ZIP.</p>
-
-      <form method="post" action="{{url_for('export_objects')}}">
-
-        <input type="hidden" name="csrf" value="{{csrf}}">
-
-        <div class="formgrid">
-
-          <div>
-            <label>طريقة تحديد العناصر</label>
-            <select name="scope">
-              <option value="ids">PathID محددة</option>
-              <option value="type">حسب Type</option>
-              <option value="name">حسب Name</option>
-              <option value="all">جميع العناصر</option>
-            </select>
-          </div>
-
-          <div>
-            <label>PathID / Type / Name</label>
-            <input name="path_ids" placeholder="PathID: 12345, 67890">
-            <input name="value" placeholder="اكتب Type أو Name" style="margin-top:8px">
-          </div>
-
-          <div>
-            <label>صيغة البيانات</label>
-            <select name="format">
-              <option value="json">JSON</option>
-              <option value="txt">TXT</option>
-            </select>
-          </div>
-
-        </div>
-
-        <button class="btn primary-action" type="submit">استخراج وتنزيل ZIP</button>
-
-      </form>
-    </div>
-
+<details class="glass tool-group" id="extractGroup" open>
+ <summary><span class="group-symbol">⇩</span><span class="group-copy"><b>الاستخراج</b><small>استخراج أي عنصر أو مجموعة بصيغة TXT أو JSON</small></span><span class="chevron">＋</span></summary>
+ <div class="group-content">
+  <div class="tool-card"><h3>استخراج عنصر واحد</h3><p class="muted">أدخل PathID ثم اختر TXT أو JSON. متاح لجميع الأنواع؛ TXT للأنواع غير النصية يحفظ بنية JSON داخل ملف نصي.</p>
+   <form method="post" action="{{url_for('download_dump')}}" class="formgrid"><input type="hidden" name="csrf" value="{{csrf}}"><div><label>PathID</label><input name="path_id" inputmode="numeric" placeholder="مثال: 123456789" required></div><div><label>صيغة البيانات</label><select name="format"><option value="json">JSON</option><option value="txt">TXT</option></select></div><div class="form-end"><button class="btn" type="submit">استخراج وتنزيل العنصر</button></div></form>
   </div>
+  <div class="tool-card"><h3>استخراج مجموعة عناصر</h3><p class="muted">اختر العناصر بواسطة PathID أو Type أو Name، أو اختر الكل. حدد TXT أو JSON؛ الصيغتان متاحتان لجميع الأنواع. ستحصل على ZIP.</p>
+   <form method="post" action="{{url_for('export_objects')}}"><input type="hidden" name="csrf" value="{{csrf}}"><div class="formgrid">
+    <div><label>طريقة تحديد العناصر</label><select name="scope"><option value="ids">PathID محددة</option><option value="type">حسب Type</option><option value="name">حسب Name</option><option value="all">جميع العناصر</option></select></div>
+    <div><label>PathID / Type / Name</label><input name="path_ids" placeholder="PathID: 12345, 67890"><input name="value" placeholder="اكتب Type أو Name" style="margin-top:8px"></div>
+    <div><label>صيغة البيانات</label><select name="format"><option value="json">JSON</option><option value="txt">TXT</option></select></div>
+   </div><button class="btn" type="submit">استخراج وتنزيل ZIP</button></form>
+  </div>
+ </div>
 </details>
 
-<!-- REPLACE -->
 <details class="glass tool-group" id="replaceGroup">
-
-  <summary>
-    <span class="group-symbol">⇄</span>
-    <span class="group-copy">
-      <b>الاستبدال والتعديل</b>
-      <small>استبدال عنصر أو مجموعة أو ملفات متعددة حسب PathID</small>
-    </span>
-    <span class="chevron">＋</span>
-  </summary>
-
-  <div class="group-content">
-
-    <div class="tool-card">
-      <h3>استبدال عنصر واحد</h3>
-      <p class="muted">أدخل PathID وارفع ملف TXT أو JSON. للأنواع غير TextAsset يجب أن يحتوي TXT على بنية JSON.</p>
-
-      <form method="post" action="{{url_for('replace_one')}}" enctype="multipart/form-data" class="formgrid">
-
-        <input type="hidden" name="csrf" value="{{csrf}}">
-
-        <div>
-          <label>PathID</label>
-          <input name="path_id" inputmode="numeric" required placeholder="PathID المراد استبداله">
-        </div>
-
-        <div>
-          <label>صيغة الاستبدال</label>
-          <select name="format">
-            <option value="json">JSON</option>
-            <option value="txt">TXT</option>
-          </select>
-
-          <label>ملف التعديل</label>
-          <input type="file" name="replacement" accept=".json,.txt" required>
-        </div>
-
-        <div class="form-end">
-          <button class="btn primary-action" type="submit">استبدال العنصر</button>
-        </div>
-
-      </form>
-    </div>
-
-    <div class="tool-card">
-      <h3>استبدال جماعي</h3>
-      <p class="muted">يُطبّق ملف تعديل واحد على مجموعة العناصر التي تختارها.</p>
-
-      <form method="post" action="{{url_for('batch_replace')}}" enctype="multipart/form-data">
-
-        <input type="hidden" name="csrf" value="{{csrf}}">
-
-        <div class="formgrid">
-
-          <div>
-            <label>العناصر المستهدفة</label>
-
-            <select name="scope" id="batchScope">
-              <option value="ids">PathID محددة</option>
-              <option value="all">جميع العناصر</option>
-              <option value="type">حسب Type</option>
-              <option value="name">حسب Name</option>
-            </select>
-
-            <textarea name="path_ids" id="batchIds" rows="3" placeholder="ضع كل PathID في سطر"></textarea>
-
-            <input name="value" id="batchValue" placeholder="اكتب اسم Type أو Name" style="margin-top:8px;display:none">
-          </div>
-
-          <div>
-            <label>صيغة الاستبدال</label>
-            <select name="format">
-              <option value="json">JSON</option>
-              <option value="txt">TXT</option>
-            </select>
-
-            <label>ملف التعديل</label>
-            <input type="file" name="replacement" accept=".json,.txt" required>
-          </div>
-
-        </div>
-
-        <button class="btn primary-action" style="margin-top:13px" type="submit" onclick="return confirm('هل تريد تطبيق نفس ملف التعديل على العناصر المحددة؟')">تنفيذ الاستبدال الجماعي</button>
-
-      </form>
-    </div>
-
-    <div class="tool-card">
-      <h3>استبدال متعدد — ملف مستقل لكل PathID</h3>
-      <p class="muted">ارفع ZIP يحتوي ملفاً لكل عنصر. اسم كل ملف يجب أن يتضمن PathID، مثل 123456.json أو CHIKO_123456.txt.</p>
-
-      <form method="post" action="{{url_for('replace_pairs_web')}}" enctype="multipart/form-data">
-
-        <input type="hidden" name="csrf" value="{{csrf}}">
-
-        <div class="formgrid">
-
-          <div>
-            <label>العناصر المستهدفة</label>
-
-            <select name="scope">
-              <option value="all">كل PathID الموجودة داخل ZIP</option>
-              <option value="ids">PathID محددة</option>
-              <option value="type">حسب Type</option>
-              <option value="name">حسب Name</option>
-            </select>
-
-            <input name="path_ids" placeholder="PathID عند اختيار المحددة" style="margin-top:8px">
-            <input name="value" placeholder="Type أو Name" style="margin-top:8px">
-          </div>
-
-          <div>
-            <label>ملف ZIP</label>
-            <input type="file" name="archive" accept=".zip" required>
-
-            <label style="margin-top:10px">صيغة الملفات داخل ZIP (TXT أو JSON)</label>
-            <select name="format">
-              <option value="json">JSON</option>
-              <option value="txt">TXT</option>
-            </select>
-          </div>
-
-        </div>
-
-        <button class="btn primary-action" type="submit">تنفيذ الاستبدال المتعدد</button>
-
-      </form>
-    </div>
-
+ <summary><span class="group-symbol">⇄</span><span class="group-copy"><b>الاستبدال والتعديل</b><small>استبدال عنصر، استبدال جماعي، أو ملفات متعددة حسب PathID</small></span><span class="chevron">＋</span></summary>
+ <div class="group-content">
+  <div class="tool-card"><h3>استبدال عنصر واحد</h3><p class="muted">أدخل PathID وارفع ملف TXT أو JSON. للأنواع غير TextAsset يجب أن يحتوي TXT على بنية JSON.</p>
+   <form method="post" action="{{url_for('replace_one')}}" enctype="multipart/form-data" class="formgrid"><input type="hidden" name="csrf" value="{{csrf}}"><div><label>PathID</label><input name="path_id" inputmode="numeric" required placeholder="PathID المراد استبداله"></div><div><label>صيغة الاستبدال</label><select name="format"><option value="json">JSON</option><option value="txt">TXT</option></select><label>ملف التعديل</label><input type="file" name="replacement" accept=".json,.txt" required></div><div class="form-end"><button class="btn" type="submit">استبدال العنصر</button></div></form>
   </div>
+  <div class="tool-card"><h3>استبدال جماعي</h3><p class="muted">يُطبّق ملف تعديل واحد على مجموعة العناصر التي تختارها.</p>
+   <form method="post" action="{{url_for('batch_replace')}}" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{csrf}}"><div class="formgrid">
+    <div><label>العناصر المستهدفة</label><select name="scope" id="batchScope"><option value="ids">PathID محددة</option><option value="all">جميع العناصر</option><option value="type">حسب Type</option><option value="name">حسب Name</option></select><textarea name="path_ids" id="batchIds" rows="3" placeholder="ضع كل PathID في سطر"></textarea><input name="value" id="batchValue" placeholder="اكتب اسم Type أو Name" style="margin-top:8px;display:none"></div>
+    <div><label>صيغة الاستبدال</label><select name="format"><option value="json">JSON</option><option value="txt">TXT</option></select><label>ملف التعديل</label><input type="file" name="replacement" accept=".json,.txt" required></div>
+   </div><button class="btn" style="margin-top:13px" type="submit" onclick="return confirm('هل تريد تطبيق نفس ملف التعديل على العناصر المحددة؟')">تنفيذ الاستبدال الجماعي</button></form>
+  </div>
+  <div class="tool-card"><h3>استبدال متعدد — ملف مستقل لكل PathID</h3><p class="muted">ارفع ZIP يحتوي ملفاً لكل عنصر. اسم كل ملف يجب أن يتضمن PathID، مثل 123456.json أو CHIKO_123456.txt.</p>
+   <form method="post" action="{{url_for('replace_pairs_web')}}" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{csrf}}"><div class="formgrid">
+    <div><label>العناصر المستهدفة</label><select name="scope"><option value="all">كل PathID الموجودة داخل ZIP</option><option value="ids">PathID محددة</option><option value="type">حسب Type</option><option value="name">حسب Name</option></select><input name="path_ids" placeholder="PathID عند اختيار المحددة" style="margin-top:8px"><input name="value" placeholder="Type أو Name" style="margin-top:8px"></div>
+    <div><label>ملف ZIP</label><input type="file" name="archive" accept=".zip" required><label style="margin-top:10px">صيغة الملفات داخل ZIP (TXT أو JSON)</label><select name="format"><option value="json">JSON</option><option value="txt">TXT</option></select></div>
+   </div><button class="btn" type="submit">تنفيذ الاستبدال المتعدد</button></form>
+  </div>
+ </div>
 </details>
 
-<!-- SPECIAL TOOLS -->
 <details class="glass tool-group" id="specialGroup">
-
-  <summary>
-    <span class="group-symbol">⚙</span>
-    <span class="group-copy">
-      <b>الأدوات الخاصة</b>
-      <small>أدوات MeshCollider وAvatar واستبدال النصوص داخل ZIP</small>
-    </span>
-    <span class="chevron">＋</span>
-  </summary>
-
-  <div class="group-content">
-
-    <div class="tool-card">
-      <h3>صنع اختراق جدران</h3>
-      <p class="muted">إنشاء التعديل الخاص بالجدران كما في بوت CHIKO UABE.</p>
-
-      <form method="post" action="{{url_for('special_tool')}}">
-        <input type="hidden" name="csrf" value="{{csrf}}">
-        <input type="hidden" name="action" value="meshcollider">
-        <button class="btn primary-action" type="submit" onclick="return confirm('هل تريد صنع اختراق جدران؟')">صنع اختراق جدران</button>
-      </form>
-    </div>
-
-    <div class="tool-card">
-      <h3>صنع هيدشوت في البطن</h3>
-      <p class="muted">إنشاء تعديل Avatar المخصص كما في بوت CHIKO UABE.</p>
-
-      <form method="post" action="{{url_for('special_tool')}}">
-        <input type="hidden" name="csrf" value="{{csrf}}">
-        <input type="hidden" name="action" value="avatar">
-        <button class="btn primary-action" type="submit" onclick="return confirm('هل تريد صنع هيدشوت في البطن؟')">صنع هيدشوت في البطن</button>
-      </form>
-    </div>
-
-    <div class="tool-card">
-      <h3>استبدال النص داخل ZIP</h3>
-      <p class="muted">ابحث عن نص داخل ملفات TXT الموجودة في ZIP واستبدله.</p>
-
-      <form method="post" action="{{url_for('zip_text_replace')}}" enctype="multipart/form-data">
-
-        <input type="hidden" name="csrf" value="{{csrf}}">
-
-        <div class="formgrid">
-
-          <div>
-            <label>ملف ZIP</label>
-            <input type="file" name="archive" accept=".zip" required>
-          </div>
-
-          <div>
-            <label>النص القديم</label>
-            <input name="search" required>
-          </div>
-
-          <div>
-            <label>النص الجديد</label>
-            <input name="replacement">
-          </div>
-
-        </div>
-
-        <button class="btn primary-action" type="submit">استبدال النص وتنزيل ZIP</button>
-
-      </form>
-    </div>
-
-  </div>
+ <summary><span class="group-symbol">⚙</span><span class="group-copy"><b>الأدوات الخاصة</b><small>أدوات MeshCollider وAvatar واستبدال النصوص داخل ZIP</small></span><span class="chevron">＋</span></summary>
+ <div class="group-content">
+  <div class="tool-card"><h3>صنع اختراق جدران</h3><p class="muted">إنشاء التعديل الخاص بالجدران كما في بوت CHIKO UABE.</p><form method="post" action="{{url_for('special_tool')}}"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="action" value="meshcollider"><button class="btn" type="submit" onclick="return confirm('هل تريد صنع اختراق جدران؟')">صنع اختراق جدران</button></form></div>
+  <div class="tool-card"><h3>صنع هيدشوت في البطن</h3><p class="muted">إنشاء تعديل Avatar المخصص كما في بوت CHIKO UABE.</p><form method="post" action="{{url_for('special_tool')}}"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="action" value="avatar"><button class="btn" type="submit" onclick="return confirm('هل تريد صنع هيدشوت في البطن؟')">صنع هيدشوت في البطن</button></form></div>
+  <div class="tool-card"><h3>استبدال النص داخل ZIP</h3><p class="muted">ابحث عن نص داخل ملفات TXT الموجودة في ZIP واستبدله.</p><form method="post" action="{{url_for('zip_text_replace')}}" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{csrf}}"><div class="formgrid"><div><label>ملف ZIP</label><input type="file" name="archive" accept=".zip" required></div><div><label>النص القديم</label><input name="search" required></div><div><label>النص الجديد</label><input name="replacement"></div></div><button class="btn" type="submit">استبدال النص وتنزيل ZIP</button></form></div>
+ </div>
 </details>
 
-<!-- SAVE -->
 <details class="glass tool-group" id="saveGroup">
-
-  <summary>
-    <span class="group-symbol">⬇</span>
-    <span class="group-copy">
-      <b>الحفظ والتنزيل</b>
-      <small>إعداد الضغط وحفظ النسخة المعدلة وتنزيلها</small>
-    </span>
-    <span class="chevron">＋</span>
-  </summary>
-
-  <div class="group-content">
-
-    <div class="tool-card">
-      <h3>طريقة ضغط ملف Unity</h3>
-      <p class="muted">اختر طريقة الحفظ التي تريد استخدامها عند إنشاء الملف النهائي.</p>
-
-      <form method="post" action="{{url_for('set_packer')}}">
-
-        <input type="hidden" name="csrf" value="{{csrf}}">
-
-        <div class="formgrid">
-
-          <div>
-            <label>Compression Packer</label>
-
-            <select name="packer">
-              <option value="original" {%if current_packer=='original'%}selected{%endif%}>Original</option>
-              <option value="lzma" {%if current_packer=='lzma'%}selected{%endif%}>LZMA</option>
-              <option value="lz4" {%if current_packer=='lz4'%}selected{%endif%}>LZ4</option>
-              <option value="lz4hc" {%if current_packer=='lz4hc'%}selected{%endif%}>LZ4HC</option>
-              <option value="none" {%if current_packer=='none'%}selected{%endif%}>None</option>
-            </select>
-          </div>
-
-          <div class="form-end">
-            <button class="btn primary-action" type="submit">اعتماد طريقة الحفظ</button>
-          </div>
-
-        </div>
-      </form>
-    </div>
-
-    <div class="tool-card">
-      <h3>ضغط وحفظ نسخة جديدة</h3>
-      <p class="muted">بعد اختيار طريقة الضغط، اضغط هنا لتطبيقها على الملف الحالي وإنشاء نسخة جديدة.</p>
-
-      <form method="post" action="{{url_for('compress_current')}}">
-        <input type="hidden" name="csrf" value="{{csrf}}">
-        <button class="btn primary-action" type="submit">ضغط وحفظ بالطريقة المختارة</button>
-      </form>
-    </div>
-
-    <div class="tool-card">
-      <h3>تنزيل الملف الحالي</h3>
-      <p class="muted">بعد الحفظ أو الضغط، استخدم هذا الزر لتنزيل آخر نسخة.</p>
-
-      <form method="post" action="{{url_for('download_current')}}">
-        <input type="hidden" name="csrf" value="{{csrf}}">
-        <button class="btn primary-action" type="submit">تنزيل ملف Unity المعدّل</button>
-      </form>
-    </div>
-
-  </div>
+ <summary><span class="group-symbol">⬇</span><span class="group-copy"><b>الحفظ والتنزيل</b><small>اختيار ضغط الملف ثم تنزيل النسخة المعدلة ومتابعة العمل عليها</small></span><span class="chevron">＋</span></summary>
+ <div class="group-content">
+  <div class="tool-card"><h3>طريقة ضغط ملف Unity</h3><p class="muted">اختر طريقة الحفظ التي تريد استخدامها عند إنشاء الملف النهائي.</p><form method="post" action="{{url_for('set_packer')}}"><input type="hidden" name="csrf" value="{{csrf}}"><div class="formgrid"><div><label>Compression Packer</label><select name="packer"><option value="original" {%if current_packer=='original'%}selected{%endif%}>Original</option><option value="lzma" {%if current_packer=='lzma'%}selected{%endif%}>LZMA</option><option value="lz4" {%if current_packer=='lz4'%}selected{%endif%}>LZ4</option><option value="lz4hc" {%if current_packer=='lz4hc'%}selected{%endif%}>LZ4HC</option><option value="none" {%if current_packer=='none'%}selected{%endif%}>None</option></select></div><div class="form-end"><button class="btn" type="submit">اعتماد طريقة الحفظ</button></div></div></form></div>
+  <div class="tool-card"><h3>ضغط وحفظ نسخة جديدة</h3><p class="muted">بعد اختيار Original أو LZMA أو LZ4 أو LZ4HC أو None، اضغط هنا لتطبيق طريقة الضغط على الملف الحالي وإنشاء نسخة جديدة.</p><form method="post" action="{{url_for('compress_current')}}"><input type="hidden" name="csrf" value="{{csrf}}"><button class="btn" type="submit">ضغط وحفظ بالطريقة المختارة</button></form></div>
+  <div class="tool-card"><h3>تنزيل الملف الحالي</h3><p class="muted">بعد الحفظ أو الضغط، استخدم هذا الزر لتنزيل آخر نسخة.</p><form method="post" action="{{url_for('download_current')}}"><input type="hidden" name="csrf" value="{{csrf}}"><button class="btn" type="submit">تنزيل ملف Unity المعدّل</button></form></div>
+ </div>
 </details>
 
-<!-- RGB -->
 <details class="glass tool-group" id="colorGroup">
-
-  <summary>
-    <span class="group-symbol">◉</span>
-    <span class="group-copy">
-      <b>لوحة الألوان RGB</b>
-      <small>اختيار الألوان وعرض قيم HEX وRGB وRGBA ونسخها</small>
-    </span>
-    <span class="chevron">＋</span>
-  </summary>
-
-  <div class="group-content">
-
-    <div class="tool-card">
-
-      <div class="subsection-heading">
-        <span class="subsection-icon">◉</span>
-        <div>
-          <h3>مكتبة الألوان</h3>
-          <p class="muted">اختر اللون لعرض قيمه.</p>
-        </div>
-      </div>
-
-      <div id="rgbPalette" class="palette"></div>
-
-      <div class="formgrid rgb-values" style="margin-top:12px">
-
-        <div>
-          <label>HEX</label>
-          <input id="rgbHex" readonly>
-        </div>
-
-        <div>
-          <label>RGB</label>
-          <input id="rgbRgb" readonly>
-        </div>
-
-        <div>
-          <label>RGBA</label>
-          <input id="rgbRgba" readonly>
-        </div>
-
-      </div>
-
-      <button class="btn secondary" type="button" onclick="navigator.clipboard.writeText(document.getElementById('rgbHex').value)">نسخ HEX</button>
-
-    </div>
-  </div>
+ <summary><span class="group-symbol">◉</span><span class="group-copy"><b>لوحة الألوان RGB</b><small>اختيار لون وعرض قيم HEX وRGB وRGBA ونسخها</small></span><span class="chevron">＋</span></summary>
+ <div class="group-content"><div class="tool-card"><div id="rgbPalette" class="palette"></div><div class="formgrid" style="margin-top:12px"><div><label>HEX</label><input id="rgbHex" readonly></div><div><label>RGB</label><input id="rgbRgb" readonly></div><div><label>RGBA</label><input id="rgbRgba" readonly></div></div><button class="btn secondary" type="button" onclick="navigator.clipboard.writeText(document.getElementById('rgbHex').value)">نسخ HEX</button></div></div>
 </details>
 
-<!-- HISTORY -->
 <details class="glass tool-group" id="historyGroup">
-
-  <summary>
-    <span class="group-symbol">≡</span>
-    <span class="group-copy">
-      <b>سجل العمليات والعناصر المستخرجة</b>
-      <small>مراجعة العمليات التي تم تنفيذها في جلسة العمل</small>
-    </span>
-    <span class="chevron">＋</span>
-  </summary>
-
-  <div class="group-content">
-
-    <div class="tool-card">
-
-      {% if history %}
-      <ul class="history">
-        {% for item in history %}
-        <li><span>{{item.time}}</span> {{item.message}}</li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <p class="muted">لا توجد عمليات بعد.</p>
-      {% endif %}
-
-      {% if session_exports %}
-      <h3>عمليات الاستخراج</h3>
-
-      <ul class="history">
-        {% for item in session_exports %}
-        <li>{{item.time}} — {{item.count}} عنصر — {{item.format}} — {{item.scope}}</li>
-        {% endfor %}
-      </ul>
-      {% endif %}
-
-      {% if export_items %}
-      <h3>قائمة العناصر المستخرجة</h3>
-
-      <div class="tablebox">
-        <table>
-          <thead>
-            <tr>
-              <th>PathID</th>
-              <th>Type</th>
-              <th>Name</th>
-              <th>Format</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {% for item in export_items %}
-            <tr>
-              <td class="pid">{{item.path_id}}</td>
-              <td>{{item.type}}</td>
-              <td>{{item.name}}</td>
-              <td>{{item.format}}</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-      {% endif %}
-
-    </div>
-  </div>
+ <summary><span class="group-symbol">≡</span><span class="group-copy"><b>سجل العمليات والعناصر المستخرجة</b><small>مراجعة ما تم تنفيذه في جلسة العمل</small></span><span class="chevron">＋</span></summary>
+ <div class="group-content"><div class="tool-card">
+ {% if history %}<ul class="history">{% for item in history %}<li><span>{{item.time}}</span> {{item.message}}</li>{% endfor %}</ul>{% else %}<p class="muted">لا توجد عمليات بعد.</p>{% endif %}
+ {% if session_exports %}<h3>عمليات الاستخراج</h3><ul class="history">{% for item in session_exports %}<li>{{item.time}} — {{item.count}} عنصر — {{item.format}} — {{item.scope}}</li>{% endfor %}</ul>{% endif %}
+ {% if export_items %}<h3>قائمة العناصر المستخرجة</h3><div class="tablebox"><table><thead><tr><th>PathID</th><th>Type</th><th>Name</th><th>Format</th></tr></thead><tbody>{% for item in export_items %}<tr><td class="pid">{{item.path_id}}</td><td>{{item.type}}</td><td>{{item.name}}</td><td>{{item.format}}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+ </div></div>
 </details>
 
-<!-- FOOTER -->
-<footer class="footer dashboard-footer">
-  <div class="footer-brand">CHIKO UABE</div>
-  <span>ArisuFxPy 1.25.7</span>
-  <span>احتفظ دائماً بنسخة من الملف الأصلي.</span>
-  <span class="footer-signature">POWERED BY CHIKO</span>
-</footer>
-
+<div class="footer">CHIKO UABE · ArisuFxPy 1.25.7 · احتفظ دائماً بنسخة من الملف الأصلي.</div>
 </main>
-
-<script>
-window.CHIKO_EXPORTS={{session_exports|tojson}};
-window.CHIKO_EXPORT_ITEMS={{export_items|tojson}};
-</script>
-
+<script>window.CHIKO_EXPORTS={{session_exports|tojson}};window.CHIKO_EXPORT_ITEMS={{export_items|tojson}};</script>
 <script src="{{url_for('static',filename='app.js')}}"></script>
-
-</body>
-</html>
+</body></html>

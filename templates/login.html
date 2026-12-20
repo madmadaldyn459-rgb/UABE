@@ -1,8 +1,145 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CHIKO UABE | دخول</title><link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}"></head><body>
-<canvas id="particles"></canvas><div class="orb one"></div><div class="orb two"></div><main class="login-shell"><section class="glass login-card">
-<div class="language-bar"><label for="languageSelect">🌐 اللغة / Language</label><select id="languageSelect" aria-label="Choose language"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option><option value="hi">हिन्दी</option><option value="es">Español</option><option value="de">Deutsch</option></select></div>
-<div class="brand"><div class="logo">CU</div><div><div class="eyebrow">UNITY ASSET WORKSPACE</div><div style="font-weight:900;font-size:20px">CHIKO UABE</div></div></div>
-<div class="progressline"></div><h1 style="margin-top:25px">مرحباً بعودتك</h1><p class="sub">مساحة عمل متقدمة لإدارة ملفات Unity وتعديلها بأمان.</p>
-{% for category,message in get_flashed_messages(with_categories=true) %}<div class="flash {{category}}">{{message}}</div>{% endfor %}
-<form method="post"><input type="hidden" name="csrf" value="{{csrf}}"><label for="password">كلمة المرور</label><div class="passwrap"><input id="password" name="password" type="password" placeholder="أدخل كلمة المرور للمتابعة" required autocomplete="current-password"><button class="eye" id="togglePass" type="button" onclick="togglePassword()">إظهار</button></div><button class="btn" style="width:100%;margin-top:17px" type="submit">دخول إلى مساحة العمل <span>←</span></button></form>
-<div class="footer">CHIKO UABE · ARISUFXPY ENGINE</div></section></main><script src="{{url_for('static',filename='app.js')}}"></script></body></html>
+
+<!doctype html>
+<html lang="ar" dir="rtl">
+
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090910">
+<meta name="color-scheme" content="dark">
+<title>CHIKO UABE | Secure Access</title>
+<link rel="stylesheet" href="{{url_for('static',filename='style.css')}}">
+</head>
+
+<body class="login-page">
+
+<canvas id="particles"></canvas>
+
+<div class="orb one"></div>
+<div class="orb two"></div>
+
+<main class="login-shell">
+
+  <section class="glass login-card">
+
+    <!-- LANGUAGE -->
+    <div class="language-bar">
+      <label for="languageSelect">🌐 اللغة / Language</label>
+
+      <select id="languageSelect" aria-label="Choose language">
+        <option value="ar">العربية</option>
+        <option value="en">English</option>
+        <option value="fr">Français</option>
+        <option value="hi">हिन्दी</option>
+        <option value="es">Español</option>
+        <option value="de">Deutsch</option>
+      </select>
+    </div>
+
+    <!-- BRAND -->
+    <div class="login-brand">
+
+      <div class="brand">
+        <div class="logo">CU</div>
+
+        <div class="brand-info">
+          <div class="eyebrow">ADVANCED UNITY TOOLKIT</div>
+          <div class="login-brand-name">CHIKO UABE</div>
+          <div class="muted">UNITY ASSET WORKSPACE</div>
+        </div>
+      </div>
+
+      <div class="login-status">
+        <span class="login-status-dot"></span>
+        SECURE WORKSPACE
+      </div>
+
+    </div>
+
+    <div class="progressline"></div>
+
+    <!-- WELCOME -->
+    <div class="login-welcome">
+
+      <div class="login-welcome-icon">✦</div>
+
+      <div class="eyebrow">WELCOME BACK</div>
+
+      <h1>مرحباً بعودتك</h1>
+
+      <p class="sub">
+        مساحة عمل متقدمة لإدارة ملفات Unity وتعديلها بأدوات احترافية.
+      </p>
+
+    </div>
+
+    <!-- NOTIFICATIONS -->
+    {% for category,message in get_flashed_messages(with_categories=true) %}
+    <div class="flash {{category}}">{{message}}</div>
+    {% endfor %}
+
+    <!-- LOGIN FORM -->
+    <form method="post" class="login-form">
+
+      <input type="hidden" name="csrf" value="{{csrf}}">
+
+      <div class="login-form-heading">
+        <span class="login-form-icon">⌑</span>
+        <div>
+          <h3>تسجيل الدخول</h3>
+          <p class="muted">أدخل كلمة المرور للوصول إلى مساحة العمل.</p>
+        </div>
+      </div>
+
+      <label for="password">كلمة المرور</label>
+
+      <div class="passwrap">
+        <input
+          id="password"
+          name="password"
+          type="password"
+          placeholder="أدخل كلمة المرور للمتابعة"
+          required
+          autocomplete="current-password">
+
+        <button
+          class="eye"
+          id="togglePass"
+          type="button"
+          onclick="togglePassword()"
+          aria-label="إظهار أو إخفاء كلمة المرور">
+          إظهار
+        </button>
+      </div>
+
+      <button class="btn primary-action login-submit" type="submit">
+        <span>دخول إلى مساحة العمل</span>
+        <span class="login-submit-arrow">←</span>
+      </button>
+
+    </form>
+
+    <!-- SECURITY -->
+    <div class="login-security">
+      <span class="login-security-icon">⬡</span>
+      <div>
+        <b>جلسة عمل محمية</b>
+        <p class="muted">يتم الوصول إلى أدواتك بعد التحقق من كلمة المرور.</p>
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="footer login-footer">
+      <div class="footer-brand">CHIKO UABE</div>
+      <span>ARISUFXPY ENGINE</span>
+      <span class="footer-signature">POWERED BY CHIKO</span>
+    </footer>
+
+  </section>
+
+</main>
+
+<script src="{{url_for('static',filename='app.js')}}"></script>
+
+</body>
+</html>

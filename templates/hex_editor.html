@@ -22,20 +22,27 @@
  <span class="hex-status" id="hexStatus">جاهز</span>
 </section>
 <section class="hex-navigation glass">
- <button type="button" class="btn secondary small" id="hexPrev">السابق</button>
- <label for="hexOffset">Offset</label><input id="hexOffset" value="0" inputmode="text" spellcheck="false">
- <button type="button" class="btn secondary small" id="hexGo">انتقال</button>
- <button type="button" class="btn secondary small" id="hexNext">التالي</button>
- <span class="hex-size" id="hexSize">{{file_size}} bytes</span>
+ <div class="hex-nav-line">
+  <button type="button" class="btn secondary small" id="hexPrev">السابق</button>
+  <label for="hexOffset">Offset</label><input id="hexOffset" value="0" inputmode="text" spellcheck="false" aria-label="Offset">
+  <button type="button" class="btn secondary small" id="hexGo">انتقال</button>
+  <button type="button" class="btn secondary small" id="hexNext">التالي</button>
+ </div>
+ <div class="hex-nav-meta"><span class="hex-page-label" id="hexPageLabel">الجزء 1</span><span class="hex-size" id="hexSize">{{file_size}} bytes</span></div>
 </section>
 <section class="hex-view glass" aria-label="Hex editor">
  <div class="hex-view-head"><span>OFFSET</span><span>HEX BYTES</span><span>ASCII</span></div>
  <div id="hexRows" class="hex-rows" tabindex="0" aria-label="Hex bytes editor">
   <div class="hex-loading">جارٍ تحميل بيانات الملف…</div>
  </div>
+ <div class="hex-pager">
+  <button type="button" class="btn secondary small" id="hexPrevBottom">السابق</button>
+  <span id="hexPageBottom">الجزء 1</span>
+  <button type="button" class="btn secondary small" id="hexNextBottom">التالي</button>
+ </div>
  <div class="hex-view-foot"><span id="hexSelection">لم يتم تحديد بايت</span><span id="hexPageInfo"></span></div>
 </section>
-<section class="hex-help muted">اختر أي بايت ثم اكتب رقمين HEX لتعديله. التعديلات تبقى مؤقتة حتى تضغط «حفظ»؛ وسيُنشأ ملف جديد دون استبدال الملف الأصلي.</section>
+<section class="hex-help muted">اختر بايتًا لتعديله. اكتب رقمين HEX؛ ويمكنك التنقل بين الأجزاء من أزرار السابق والتالي. تُحفظ التعديلات في نسخة جديدة.</section>
 <dialog id="hexSearchDialog" class="hex-search-dialog">
  <form method="dialog" class="hex-dialog-head"><div><div class="eyebrow">FIND IN FILE</div><h2>بحث متقدم</h2></div><button class="dialog-close" value="cancel" aria-label="إغلاق">×</button></form>
  <div class="hex-search-fields">

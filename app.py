@@ -859,8 +859,16 @@ def hex_search():
                     break
                 carry = data[-overlap:] if overlap else b""
                 position += len(block)
-        return {"ok": True, "matches": hits, "truncated": len(hits) >= 500,
-                "count": len(hits), "needle": needle.hex()}
+        previews = []
+        with path.open("rb") as stream:
+            for hit in hits:
+                stream.seek(max(0, hit - 28))
+                sample = stream.read(len(needle) + 56)
+                preview = sample.decode("utf-8", errors="replace")
+                preview = "".join(ch if ch.isprintable() else "·" for ch in preview)
+                previews.append({"offset": hit, "preview": preview})
+        return {"ok": True, "matches": hits, "previews": previews,
+                "truncated": len(hits) >= 500, "count": len(hits), "needle": needle.hex()}
     except (ValueError, OverflowError, UnicodeError) as exc:
         return {"ok": False, "error": str(exc)}, 400
 

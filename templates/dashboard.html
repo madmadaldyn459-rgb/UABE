@@ -38,6 +38,7 @@
 <section class="file-overview glass">
  <div class="file-overview-main"><div class="file-type-icon">U</div><div class="file-overview-copy"><div class="eyebrow">CURRENT UNITY FILE</div><h2>{{filename}}</h2><div class="file-meta"><span>{{(file_size / 1024 / 1024)|round(2)}} MB</span><span>{{total}} كائن</span><span class="status-live">● جاهز للعمل</span></div></div></div>
  <div class="file-controls">
+  <a class="btn primary-action" href="{{url_for('hex_editor')}}">Hex Editor</a>
   <form id="changeFileForm" method="post" action="{{url_for('upload')}}" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{csrf}}"><input id="changeUnityFile" type="file" name="file" hidden required><button class="btn secondary" type="button" id="changeFileButton">تغيير الملف</button></form>
   <form method="post" action="{{url_for('clear_current')}}" onsubmit="return confirm('سيتم إغلاق الملف الحالي ومسح نسخة مساحة العمل. هل تريد المتابعة؟')"><input type="hidden" name="csrf" value="{{csrf}}"><button class="btn danger-outline" type="submit">إلغاء الملف</button></form>
  </div>

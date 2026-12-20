@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080812"><title>CHIKO UABE | Hex Editor</title>
+<link rel="stylesheet" href="{{url_for('static',filename='style.css')}}">
+</head>
+<body class="hex-page">
+<canvas id="particles" aria-hidden="true"></canvas>
+<main class="wrap hex-wrap">
+<header class="row topbar hex-topbar">
+ <div class="brand"><div class="logo">HX</div><div><div class="eyebrow">BINARY WORKSPACE</div><h1>HEX EDITOR</h1><div class="muted" id="hexFilename">{{filename}}</div></div></div>
+ <div class="header-actions"><div class="language-bar compact"><label for="languageSelect">🌐</label><select id="languageSelect" aria-label="Choose language"><option value="ar">العربية</option><option value="en">English</option></select></div><a class="btn secondary" href="{{url_for('dashboard')}}">العودة</a></div>
+</header>
+<section class="hex-toolbar glass">
+ <button type="button" class="hex-tool" id="hexOpenSearch" title="بحث">⌕<span>بحث</span></button>
+ <button type="button" class="hex-tool" id="hexUndo" title="تراجع" disabled>↶<span>تراجع</span></button>
+ <button type="button" class="hex-tool" id="hexCopy" title="نسخ">▢<span>نسخ</span></button>
+ <button type="button" class="hex-tool" id="hexPaste" title="لصق">▣<span>لصق</span></button>
+ <button type="button" class="hex-tool" id="hexSave" title="حفظ التعديلات">▣<span>حفظ</span></button>
+ <span class="hex-toolbar-spacer"></span>
+ <span class="hex-status" id="hexStatus">جاهز</span>
+</section>
+<section class="hex-navigation glass">
+ <button type="button" class="btn secondary small" id="hexPrev">السابق</button>
+ <label for="hexOffset">Offset</label><input id="hexOffset" value="0" inputmode="text" spellcheck="false">
+ <button type="button" class="btn secondary small" id="hexGo">انتقال</button>
+ <button type="button" class="btn secondary small" id="hexNext">التالي</button>
+ <span class="hex-size" id="hexSize">{{file_size}} bytes</span>
+</section>
+<section class="hex-view glass" aria-label="Hex editor">
+ <div class="hex-view-head"><span>OFFSET</span><span>HEX BYTES</span><span>ASCII</span></div>
+ <div id="hexRows" class="hex-rows" tabindex="0" aria-label="Hex bytes editor">
+  <div class="hex-loading">جارٍ تحميل بيانات الملف…</div>
+ </div>
+ <div class="hex-view-foot"><span id="hexSelection">لم يتم تحديد بايت</span><span id="hexPageInfo"></span></div>
+</section>
+<section class="hex-help muted">اختر أي بايت ثم اكتب رقمين HEX لتعديله. التعديلات تبقى مؤقتة حتى تضغط «حفظ»؛ وسيُنشأ ملف جديد دون استبدال الملف الأصلي.</section>
+<dialog id="hexSearchDialog" class="hex-search-dialog">
+ <form method="dialog" class="hex-dialog-head"><div><div class="eyebrow">FIND IN FILE</div><h2>بحث متقدم</h2></div><button class="dialog-close" value="cancel" aria-label="إغلاق">×</button></form>
+ <div class="hex-search-fields">
+  <label for="hexSearchMode">نوع البحث</label>
+  <select id="hexSearchMode">
+   <option value="hex">HEX Fragment</option><option value="string">String</option><option value="hex_constant">HEX Constant</option><option value="dec">DEC Constant</option><option value="oct">OCT Constant</option><option value="float">Single precision</option><option value="double">Double precision</option>
+  </select>
+  <label for="hexSearchValue">القيمة</label><input id="hexSearchValue" placeholder="مثال: 4D 5A أو bone">
+  <div class="hex-search-options"><div><label for="hexSearchWidth">حجم القيمة</label><select id="hexSearchWidth"><option value="1">1 byte</option><option value="2">2 bytes</option><option value="4" selected>4 bytes</option><option value="8">8 bytes</option></select></div><div><label for="hexEndian">ترتيب البايتات</label><select id="hexEndian"><option value="little">Little endian</option><option value="big">Big endian</option></select></div></div>
+  <button type="button" class="btn primary-action" id="hexFind">بحث</button>
+  <div id="hexSearchResults" class="hex-search-results" aria-live="polite"></div>
+ </div>
+</dialog>
+<form id="hexSaveForm" hidden><input type="hidden" name="csrf" value="{{csrf}}"></form>
+</main>
+<script src="{{url_for('static',filename='app.js')}}"></script>
+<script src="{{url_for('static',filename='hex-editor.js')}}"></script>
+</body></html>

@@ -5,7 +5,7 @@
 <title>CHIKO UABE | مساحة العمل</title>
 <link rel="stylesheet" href="{{url_for('static',filename='style.css')}}">
 </head>
-<body>
+<body class="dashboard-page">
 <canvas id="particles"></canvas>
 <main class="wrap">
 <header class="row topbar">
@@ -65,8 +65,16 @@
 {% endif %}
 
 <div class="section-title"><div class="eyebrow">الأدوات</div><h2>٣. اختر ما تريد فعله</h2><p class="muted">كل زر يفتح الأدوات التابعة له. اضغط على اسم القسم لعرض الخيارات.</p></div>
+<nav class="tool-nav" aria-label="التنقل بين مجموعات الأدوات">
+ <a href="#extractGroup"><span>01</span> الاستخراج</a>
+ <a href="#replaceGroup"><span>02</span> الاستبدال والتعديل</a>
+ <a href="#specialGroup"><span>03</span> الأدوات الخاصة</a>
+ <a href="#saveGroup"><span>04</span> الحفظ والتنزيل</a>
+ <a href="#colorGroup"><span>05</span> الألوان</a>
+ <a href="#historyGroup"><span>06</span> السجل</a>
+</nav>
 
-<details class="glass tool-group" id="extractGroup" open>
+<details class="glass tool-group" id="extractGroup">
  <summary><span class="group-symbol">⇩</span><span class="group-copy"><b>الاستخراج</b><small>استخراج أي عنصر أو مجموعة بصيغة TXT أو JSON</small></span><span class="chevron">＋</span></summary>
  <div class="group-content">
   <div class="tool-card"><h3>استخراج عنصر واحد</h3><p class="muted">أدخل PathID ثم اختر TXT أو JSON. متاح لجميع الأنواع؛ TXT للأنواع غير النصية يحفظ بنية JSON داخل ملف نصي.</p>

@@ -126,11 +126,18 @@
  $("hexSave").addEventListener("click",async()=>{
   if(!dirty()){status("لا توجد تعديلات لحفظها","No changes to save");return;}
   if(!confirm(tr("سيتم إنشاء نسخة جديدة من الملف بالتعديلات. متابعة؟","A new file copy will be created with these changes. Continue?")))return;
-  const patches=Array.from(state.bytes.entries()).sort((a,b)=>a[0]-b[0]).map(([offset,value])=>({offset,hex:hex(value)}));
+  const entries=Array.from(state.bytes.entries()).sort((a,b)=>a[0]-b[0]);
+  const patches=[];let run=null;
+  for(const [offset,value] of entries){
+   if(!run||offset!==run.offset+run.length){if(run)patches.push(run);run={offset,length:0,hex:""};}
+   run.hex+=hex(value);run.length++;
+  }
+  if(run)patches.push(run);
   const body=new URLSearchParams();body.set("csrf",$("hexSaveForm").elements.csrf.value);body.set("patches",JSON.stringify(patches));
   $("hexSave").disabled=true;status("جارٍ حفظ التعديلات…","Saving changes…");
   try{
-   const res=await fetch("/hex-save",{method:"POST",body,credentials:"same-origin"}),data=await res.json();
+   const res=await fetch("/hex-save",{method:"POST",body,credentials:"same-origin",headers:{"Accept":"application/json"}});
+   let data;try{data=await res.json();}catch(_){throw new Error(tr("استجابة غير مفهومة من الخادم. حدّث الصفحة ثم حاول مجددًا.","Unexpected server response. Refresh and try again."));}
    if(!res.ok||!data.ok)throw new Error(data.error||"Save failed");
    state.bytes.clear();state.original.clear();state.undo=[];
    $("hexFilename").textContent=data.filename;
@@ -145,22 +152,8 @@
  $("hexOpenSearch").addEventListener("click",openSearch);
  $("hexHomeSearch").addEventListener("click",openSearch);
  $("hexHomeContent").addEventListener("click",()=>{
-  const opening=$("hexContentPanel").hidden;
-  $("hexContentPanel").hidden=!opening;
-  const strong=$("hexHomeContent").querySelector("strong");
-  const small=$("hexHomeContent").querySelector("small");
-  if(strong)strong.textContent=opening?tr("إخفاء محتوى الملف","Hide file contents"):tr("إظهار محتوى الملف","Show file contents");
-  if(small)small.textContent=opening?tr("اضغط مرة أخرى لإخفاء قائمة HEX","Tap again to hide the HEX list"):tr("فتح محرر HEX وتعديل البايتات","Open the HEX editor and edit bytes");
-  if(opening)$("hexContentPanel").scrollIntoView({behavior:"smooth",block:"start"});
-  else $("hexHomeActions").scrollIntoView({behavior:"smooth",block:"center"});
- });
- $("hexCollapse").addEventListener("click",()=>{
-  $("hexContentPanel").hidden=true;
-  const strong=$("hexHomeContent").querySelector("strong");
-  const small=$("hexHomeContent").querySelector("small");
-  if(strong)strong.textContent=tr("إظهار محتوى الملف","Show file contents");
-  if(small)small.textContent=tr("فتح محرر HEX وتعديل البايتات","Open the HEX editor and edit bytes");
-  $("hexHomeActions").scrollIntoView({behavior:"smooth",block:"center"});
+  $("hexContentPanel").hidden=false;
+  $("hexContentPanel").scrollIntoView({behavior:"smooth",block:"start"});
  });
  $("hexFind").addEventListener("click",async()=>{
   const query=$("hexSearchValue").value.trim();
@@ -239,11 +232,8 @@
  async function performReplace(all){
   try{
    if(!state.searchNeedleHex)throw new Error(tr("ابحث أولاً عن النص المطلوب.","Search for the target first."));
-   let replacement=encodeSearchValue();
-   const originalLength=state.searchNeedleHex.length;
-   if(replacement.length>originalLength)throw new Error(tr("النص البديل أطول من المساحة الأصلية. اختر نصًا أقصر أو مساويًا.","The replacement is longer than the original space. Use a shorter or equal-length value."));
-   // Preserve the exact byte length: fill every remaining byte with ASCII '.' (HEX 2E).
-   replacement=replacement.padEnd(originalLength,"2E");
+   const replacement=encodeSearchValue();
+   if(replacement.length!==state.searchNeedleHex.length)throw new Error(tr("يجب أن يكون طول النص الجديد مساويًا لطول النص الأصلي بالبايت. مثال: bone ← true.","The replacement must have the same byte length as the original. Example: bone → true."));
    if(all&&!confirm(tr("سيتم استبدال جميع النتائج في الملف وإنشاء نسخة جديدة. متابعة؟","All matches will be replaced in a new file copy. Continue?")))return;
    if(!all&&(!state.currentMatch||state.currentMatch.length!==state.searchNeedleHex.length/2))throw new Error(tr("اختر نتيجة من قائمة نتائج البحث أولاً.","Select a search result first."));
    const body=new URLSearchParams();body.set("csrf",$("hexSaveForm").elements.csrf.value);body.set("needle",state.searchNeedleHex);body.set("replacement",replacement);body.set("all",all?"1":"0");
@@ -269,17 +259,17 @@
   const en=lang==="en";
   const words={
    hexHomeSearch:en?"Search tools":"أدوات البحث والاستخراج",
-   hexHomeContent:en?($("hexContentPanel").hidden?"Show file contents":"Hide file contents"):($("hexContentPanel").hidden?"إظهار محتوى الملف":"إخفاء محتوى الملف"),
+   hexHomeContent:en?"Show file contents":"إظهار محتوى الملف",
    hexOpenSearch:en?"Search":"بحث",hexUndo:en?"Undo":"تراجع",hexCopy:en?"Copy":"نسخ",
-   hexPaste:en?"Paste":"لصق",hexSave:en?"Save":"حفظ",hexCollapse:en?"Hide list":"إخفاء القائمة",hexPrev:en?"Previous":"السابق",
+   hexPaste:en?"Paste":"لصق",hexSave:en?"Save":"حفظ",hexPrev:en?"Previous":"السابق",
    hexNext:en?"Next":"التالي",hexGo:en?"Go":"انتقال",hexReplaceOne:en?"Replace selected":"استبدال النتيجة المحددة",hexReplaceAll:en?"Replace all":"استبدال الكل"
   };
   Object.entries(words).forEach(([id,value])=>{
    const el=$(id);if(!el)return;
    if(id==="hexHomeSearch"||id==="hexHomeContent"){
     const strong=el.querySelector("strong");if(strong)strong.textContent=value;
-    const small=el.querySelector("small");if(small)small.textContent=id==="hexHomeSearch"?(en?"Find text, view matches and jump to them":"ابحث عن النصوص واعرض النتائج وانتقل إليها"):(en?($("hexContentPanel").hidden?"Open the HEX editor and edit bytes":"Tap again to hide the HEX list"):($("hexContentPanel").hidden?"فتح محرر HEX وتعديل البايتات":"اضغط مرة أخرى لإخفاء قائمة HEX"));
-   }else if(["hexOpenSearch","hexUndo","hexCopy","hexPaste","hexSave","hexCollapse"].includes(id)){
+    const small=el.querySelector("small");if(small)small.textContent=id==="hexHomeSearch"?(en?"Find text, view matches and jump to them":"ابحث عن النصوص واعرض النتائج وانتقل إليها"):(en?"Open the HEX editor and edit bytes":"فتح محرر HEX وتعديل البايتات");
+   }else if(["hexOpenSearch","hexUndo","hexCopy","hexPaste","hexSave"].includes(id)){
     const span=el.querySelector("span");if(span)span.textContent=value;
     el.title=value;
    }else el.textContent=value;

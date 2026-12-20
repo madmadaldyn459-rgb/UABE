@@ -471,11 +471,3 @@ html[dir="ltr"] .file-drop-title,html[dir="ltr"] .file-drop-hint,html[dir="ltr"]
 @media(min-width:700px){.hex-home-actions{grid-template-columns:1fr 1fr}.hex-home-action{min-height:92px}}
 /* Keep decoded names readable and never replace their endings with ellipses. */
 .hex-ascii{white-space:pre-wrap!important;overflow:visible!important;overflow-wrap:anywhere!important;word-break:normal!important;text-overflow:clip!important;min-height:1.6em;}
-
-/* V18: keep a single compact pager and make the content toggle reversible. */
-.hex-navigation .hex-nav-line{display:none!important;}
-.hex-navigation{padding:8px 12px;min-height:38px;margin-bottom:10px;}
-.hex-nav-meta{width:100%;}
-.hex-home-action[aria-expanded="true"]{border-color:#8f7aff;background:linear-gradient(110deg,#30245b,#18345a);}
-.hex-collapse-tool{margin-inline-start:auto;min-width:70px;padding-inline:10px;border-color:#66558f;background:#211d38;}
-.hex-collapse-tool span{font-size:10px;}

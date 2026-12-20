@@ -891,8 +891,12 @@ def hex_replace():
             raise ValueError("قيمة الاستبدال غير صالحة.")
         needle = bytes.fromhex(needle_hex)
         replacement = bytes.fromhex(replacement_hex)
-        if len(needle) != len(replacement):
-            raise ValueError("يجب أن يكون طول النص الجديد مساويًا لطول النص الأصلي حتى لا تتغير إزاحات الملف.")
+        if len(replacement) > len(needle):
+            raise ValueError("النص البديل أطول من المساحة الأصلية. اختر نصًا أقصر أو مساويًا.")
+        # Keep file size and all following offsets unchanged. Pad shorter replacements
+        # with visible ASCII periods: '.' is byte 0x2E (not NULL 0x00).
+        if len(replacement) < len(needle):
+            replacement += b"." * (len(needle) - len(replacement))
         replace_all = request.form.get("all", "0") == "1"
         offset_value = request.form.get("offset", "")
         size = path.stat().st_size

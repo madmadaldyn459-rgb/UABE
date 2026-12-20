@@ -487,6 +487,7 @@ def batch_replace():
     try:
         scope = request.form.get("scope", "ids")
         env = load_env()
+
         if scope == "ids":
             ids = _parse_ids(request.form.get("path_ids", ""))
         elif scope == "all":
@@ -495,59 +496,99 @@ def batch_replace():
             value = request.form.get("value", "").strip().casefold()
             if not value:
                 raise ValueError("أدخل اسم Type.")
-            ids = [int(o.path_id) for o in env.objects if type_name(o).casefold() == value]
+            ids = [
+                int(o.path_id) for o in env.objects
+                if type_name(o).casefold() == value
+            ]
         elif scope == "name":
             value = request.form.get("value", "").strip().casefold()
             if not value:
                 raise ValueError("أدخل اسم Name.")
-            ids = [int(o.path_id) for o in env.objects if obj_name(o).casefold() == value]
+            ids = [
+                int(o.path_id) for o in env.objects
+                if obj_name(o).casefold() == value
+            ]
         else:
             raise ValueError("نطاق التعديل غير معروف.")
+
         if not ids or len(ids) > MAX_BATCH:
-            raise ValueError(f"عدد العناصر يجب أن يكون من 1 إلى {MAX_BATCH}. تم العثور على {len(ids)}.")
+            raise ValueError(
+                f"عدد العناصر يجب أن يكون من 1 إلى {MAX_BATCH}. "
+                f"تم العثور على {len(ids)}."
+            )
+
         f = request.files.get("replacement")
         if not f or not f.filename:
             raise ValueError("اختر ملف JSON أو TXT.")
+
         text = f.read().decode("utf-8-sig")
         ext = Path(secure_filename(f.filename)).suffix.lower()
         fmt = request.form.get("format", ext.lstrip(".")).lower()
+
         if ext not in (".txt", ".json") or fmt not in ("txt", "json"):
             raise ValueError("اختر صيغة TXT أو JSON وارفع ملفاً بهذه الصيغة.")
+
         objects = {int(o.path_id): o for o in env.objects}
         ok, failed = [], []
+
         parsed = None
-        if fmt != "txt":
+        if fmt == "json":
             parsed = json.loads(text)
             if not isinstance(parsed, dict):
                 raise ValueError("ملف JSON يجب أن يحتوي object.")
+
         for pid in ids:
             obj = objects.get(pid)
+
             if obj is None:
                 failed.append(f"{pid}: غير موجود")
                 continue
+
             try:
-                if fmt == "txt" and type_name(obj) == "TextAsset":
+                if fmt == "txt":
+                    if type_name(obj) != "TextAsset":
+                        raise ValueError(
+                            "ملف TXT النصي العادي يدعم TextAsset فقط."
+                        )
+
                     asset = obj.parse_as_object()
                     asset.m_Script = text
                     asset.save()
+
                 else:
-                    data = parsed if parsed is not None else json.loads(text)
-                    if not isinstance(data, dict):
-                        raise ValueError("TXT لهذا النوع يجب أن يكون JSON object.")
-                    obj.patch(json.loads(json.dumps(data)))
+                    data = json.loads(json.dumps(parsed))
+                    obj.patch(data)
+
                 ok.append(pid)
+
             except Exception as exc:
                 failed.append(f"{pid}: {str(exc)[:120]}")
+
         if not ok:
-            raise ValueError("لم ينجح استبدال أي عنصر. " + " | ".join(failed[:8]))
+            raise ValueError(
+                "لم ينجح استبدال أي عنصر. " + " | ".join(failed[:8])
+            )
+
         folder, source = workspace(), current_file()
         output = folder / f"{source.stem}_BATCH_{len(ok)}{source.suffix}"
+
         save_env(env, output)
         session["filename"] = output.name
-        record(f"استبدال جماعي: {len(ok)} نجاح، {len(failed)} فشل.", "success")
-        flash(f"نجح: {len(ok)} — فشل: {len(failed)}. تم حفظ نسخة جديدة. " + " | ".join(failed[:5]), "success")
+
+        record(
+            f"استبدال جماعي: {len(ok)} نجاح، {len(failed)} فشل.",
+            "success"
+        )
+
+        flash(
+            f"نجح: {len(ok)} — فشل: {len(failed)}. تم حفظ نسخة جديدة. "
+            + " | ".join(failed[:5]),
+            "success"
+        )
+
     except Exception as exc:
         flash("تعذر الاستبدال الجماعي: " + str(exc)[:450], "error")
+
     return redirect(url_for("dashboard"))
 
 @app.post("/download-dump")

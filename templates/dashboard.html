@@ -10,7 +10,7 @@
 <main class="wrap">
 <header class="row topbar">
   <div class="brand"><div class="logo">CU</div><div><div class="eyebrow">ADVANCED UNITY TOOLKIT</div><h1>CHIKO UABE</h1><div class="muted">مساحة عمل ملفات Unity</div></div></div>
-  <div class="header-actions"><div class="language-bar compact"><label for="languageSelect">🌐</label><select id="languageSelect" aria-label="Choose language"><option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option><option value="hi">हिन्दी</option><option value="es">Español</option><option value="de">Deutsch</option></select></div>
+  <div class="header-actions"><div class="language-bar compact"><label for="languageSelect">🌐</label><select id="languageSelect" aria-label="Choose language"><option value="ar">العربية</option><option value="en">English</option></select></div>
   <form method="post" action="{{url_for('logout')}}"><input type="hidden" name="csrf" value="{{csrf}}"><button class="btn secondary" type="submit">تسجيل الخروج</button></form></div>
 </header>
 {% for category,message in get_flashed_messages(with_categories=true) %}<div class="flash {{category}}">{{message}}</div>{% endfor %}
@@ -20,8 +20,17 @@
  <h2>ابدأ باختيار ملف Unity</h2><p class="muted">اختر الملف الذي تريد تعديله. ستظهر أدوات العمل بعد تحميله بنجاح.</p>
  <form method="post" action="{{url_for('upload')}}" enctype="multipart/form-data" class="first-upload">
   <input type="hidden" name="csrf" value="{{csrf}}">
-  <label class="file-drop" for="initialUnityFile"><span class="file-icon">＋</span><b>اختر ملف Unity من جهازك</b><small id="initialFileName">لم يتم اختيار ملف بعد</small><input id="initialUnityFile" type="file" name="file" required></label>
-  <button class="btn primary-action" type="submit">تحميل الملف وبدء العمل <span>←</span></button>
+  <label class="file-drop" id="initialFileDrop" for="initialUnityFile" tabindex="0" role="button" aria-label="اختر ملف Unity من جهازك">
+   <span class="file-drop-glow" aria-hidden="true"></span>
+   <span class="file-icon-wrap"><span class="file-icon">＋</span></span>
+   <span class="file-drop-kicker">UNITY ASSET FILE</span>
+   <b class="file-drop-title">اسحب ملف Unity وأفلته هنا</b>
+   <small class="file-drop-hint">أو اختره من جهازك — يدعم الهاتف والكمبيوتر</small>
+   <span class="file-browse">استعراض الملفات <span aria-hidden="true">↗</span></span>
+   <span class="file-selected" id="initialFileName" aria-live="polite">لم يتم اختيار ملف بعد</span>
+   <input id="initialUnityFile" class="file-input-hidden" type="file" name="file" required>
+  </label>
+  <button class="btn primary-action upload-submit" type="submit" id="initialUploadSubmit" disabled>اختر ملفًا للمتابعة <span>←</span></button>
  </form>
  <div class="upload-foot"><span>🔒</span> تتم معالجة الملف داخل مساحة العمل الخاصة بجلسـتك</div>
 </section>

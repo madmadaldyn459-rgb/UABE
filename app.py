@@ -545,18 +545,19 @@ def batch_replace():
                 continue
 
             try:
-                if fmt == "txt":
-                    if type_name(obj) != "TextAsset":
-                        raise ValueError(
-                            "ملف TXT النصي العادي يدعم TextAsset فقط."
-                        )
-
+                if type_name(obj) == "TextAsset" and fmt == "txt":
                     asset = obj.parse_as_object()
                     asset.m_Script = text
                     asset.save()
-
                 else:
-                    data = json.loads(json.dumps(parsed))
+                    if fmt == "txt":
+                        data = json.loads(text)
+                    else:
+                        data = json.loads(json.dumps(parsed))
+
+                    if not isinstance(data, dict):
+                        raise ValueError("الملف يجب أن يحتوي JSON object.")
+
                     obj.patch(data)
 
                 ok.append(pid)

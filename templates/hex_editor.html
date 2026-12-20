@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -171,6 +172,11 @@
   <button type="button" class="dialog-close" id="hexResultsClose" aria-label="إغلاق">×</button>
  </div>
 
+ <!-- FIND NEXT متاح أيضًا أثناء عرض النتائج -->
+ <div class="hex-find-actions hex-results-navigation">
+  <button type="button" class="btn secondary" id="hexFindNextResults" disabled>FIND NEXT ⟶</button>
+ </div>
+
  <div id="hexSearchResults" class="hex-search-results large-results" aria-live="polite">
   <div class="hex-empty-results">اكتب كلمة ثم اضغط عرض النتائج.</div>
  </div>
@@ -201,5 +207,26 @@
 
 <script src="{{url_for('static',filename='app.js')}}"></script>
 <script src="{{url_for('static',filename='hex-editor.js')}}"></script>
+
+<script>
+/* ربط زر FIND NEXT في نافذة النتائج بالزر الأصلي */
+document.addEventListener("DOMContentLoaded",function(){
+ const original=document.getElementById("hexFindNext");
+ const results=document.getElementById("hexFindNextResults");
+
+ if(original&&results){
+  const observer=new MutationObserver(()=>{
+   results.disabled=original.disabled;
+  });
+
+  observer.observe(original,{attributes:true,attributeFilter:["disabled"]});
+
+  results.addEventListener("click",()=>{
+   if(!original.disabled)original.click();
+  });
+ }
+});
+</script>
+
 </body>
 </html>

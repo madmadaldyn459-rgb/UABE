@@ -260,3 +260,61 @@ html[dir="ltr"] .file-drop-title,html[dir="ltr"] .file-drop-hint,html[dir="ltr"]
  .hex-byte{font-size:8px}
  .hex-ascii{font-size:9px;padding-left:9px}
 }
+
+/* =========================================================
+   HEX EDITOR V10 — reliable two-axis touch scrolling
+   Keep HEX and ASCII in one wide row; swipe horizontally
+   inside the byte viewport to reveal the complete ASCII names.
+========================================================= */
+.hex-view{min-width:0;max-width:100%;overflow:hidden}
+.hex-view-head{
+  width:max-content;
+  min-width:100%;
+  grid-template-columns:76px 420px 260px;
+  gap:10px;
+}
+.hex-rows{
+  display:block;
+  width:100%;
+  max-width:100%;
+  overflow-x:auto !important;
+  overflow-y:auto !important;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
+  overscroll-behavior-x:contain;
+  touch-action:pan-x pan-y;
+  scrollbar-width:thin;
+  scrollbar-color:#7864c7 #10101b;
+}
+.hex-row{
+  display:grid;
+  width:max-content;
+  min-width:766px;
+  grid-template-columns:76px 420px 260px;
+  gap:10px;
+  padding:8px 10px;
+}
+.hex-byte-grid{
+  width:420px;
+  min-width:420px;
+  grid-template-columns:repeat(24,minmax(0,1fr));
+  gap:3px;
+}
+.hex-byte{font-size:9px;min-width:0;padding:4px 1px}
+.hex-ascii{
+  width:260px;
+  min-width:260px;
+  max-width:none;
+  padding-left:12px;
+  overflow:visible;
+  white-space:pre;
+  font-size:11px;
+  line-height:1.6;
+  letter-spacing:0;
+}
+@media(max-width:520px){
+  .hex-view-head{grid-template-columns:76px 420px 260px;gap:10px}
+  .hex-row{min-width:766px;grid-template-columns:76px 420px 260px;gap:10px;padding-inline:10px}
+  .hex-byte-grid{width:420px;min-width:420px}
+  .hex-ascii{width:260px;min-width:260px;font-size:11px}
+}

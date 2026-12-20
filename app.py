@@ -30,10 +30,43 @@ PAGE_SIZE = 100
 
 
 PACKERS = ('original','lzma','lz4','lz4hc','none')
+
+def _serialize_environment(env, packer='original'):
+    """Serialize the actual Unity file object, not the environment's input reader."""
+    if packer not in PACKERS:
+        raise ValueError('طريقة الضغط غير معروفة.')
+
+    # Some ArisuFxPy inputs expose env.file as an EndianBinaryReader_Streamable.
+    # That is an input reader and deliberately has no save() method.
+    file_obj = getattr(env, 'file', None)
+    save_method = getattr(file_obj, 'save', None)
+    if callable(save_method):
+        raw = save_method(packer=packer)
+        if isinstance(raw, (bytes, bytearray, memoryview)):
+            return bytes(raw)
+
+    # Parsed SerializedFile objects are exposed through Environment.files.
+    parsed_files = getattr(env, 'files', None)
+    if isinstance(parsed_files, dict):
+        saveable = [(name, item) for name, item in parsed_files.items()
+                    if callable(getattr(item, 'save', None))]
+        if len(saveable) == 1:
+            raw = saveable[0][1].save(packer=packer)
+            if isinstance(raw, (bytes, bytearray, memoryview)):
+                return bytes(raw)
+        if len(saveable) > 1:
+            raise ValueError(
+                'يحتوي الملف على عدة ملفات Unity داخلية ولا يمكن إخراجها كملف واحد بهذه الطريقة. '
+                'جرّب ملف AssetBundle الأصلي أو أرسل الملف لفحص بنية الحاوية.'
+            )
+
+    raise TypeError(
+        'لم يُعثر على كائن Unity قابل للحفظ. تم العثور على قارئ بيانات فقط؛ '
+        'تأكد أن الملف رُفع وفتح بصيغة Unity مدعومة.'
+    )
+
 def save_env_packed(env, output, packer='original'):
-    if packer not in PACKERS: raise ValueError('طريقة الضغط غير معروفة.')
-    raw=env.file.save(packer=packer)
-    if not isinstance(raw,(bytes,bytearray)): raise TypeError('المكتبة لم تُرجع ملف Unity صالحاً.')
+    raw = _serialize_environment(env, packer)
     Path(output).write_bytes(raw)
 
 def _clean_name(s): return re.sub(r'[^A-Za-z0-9._-]+','_',str(s))[:80] or 'object'
@@ -152,10 +185,7 @@ def find_obj(env, pid):
     return next((o for o in env.objects if int(o.path_id) == int(pid)), None)
 
 def save_env(env, output):
-    raw = env.file.save(packer=session.get('packer','original'))
-    if not isinstance(raw, (bytes, bytearray)):
-        raise TypeError("لم تُرجع المكتبة بيانات ملف صالحة.")
-    output.write_bytes(raw)
+    output.write_bytes(_serialize_environment(env, session.get('packer', 'original')))
 
 def record(message, kind="info"):
     history = session.get("history", [])
@@ -891,12 +921,8 @@ def hex_replace():
             raise ValueError("قيمة الاستبدال غير صالحة.")
         needle = bytes.fromhex(needle_hex)
         replacement = bytes.fromhex(replacement_hex)
-        if len(replacement) > len(needle):
-            raise ValueError("النص البديل أطول من المساحة الأصلية. اختر نصًا أقصر أو مساويًا.")
-        # Keep file size and all following offsets unchanged. Pad shorter replacements
-        # with visible ASCII periods: '.' is byte 0x2E (not NULL 0x00).
-        if len(replacement) < len(needle):
-            replacement += b"." * (len(needle) - len(replacement))
+        if len(needle) != len(replacement):
+            raise ValueError("يجب أن يكون طول النص الجديد مساويًا لطول النص الأصلي حتى لا تتغير إزاحات الملف.")
         replace_all = request.form.get("all", "0") == "1"
         offset_value = request.form.get("offset", "")
         size = path.stat().st_size

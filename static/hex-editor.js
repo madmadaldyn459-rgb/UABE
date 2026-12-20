@@ -51,7 +51,16 @@
     const cell=document.createElement("button");
     cell.type="button";cell.className="hex-byte"+(state.selected===pos?" selected":"")+(state.bytes.has(pos)?" modified":"")+(state.currentMatch&&pos>=state.currentMatch.offset&&pos<state.currentMatch.offset+state.currentMatch.length?" search-hit":"");
     cell.textContent=hex(val);cell.dataset.offset=pos;cell.setAttribute("aria-label",`Offset ${pos}, ${hex(val)}`);
-    cell.addEventListener("click",()=>select(pos));bytes.appendChild(cell);
+    cell.addEventListener("click",()=>{
+     if(state.selected===pos){
+      const entered=window.prompt(tr("أدخل قيمة HEX من رقمين لهذا البايت (مثال: 2E):","Enter a two-digit HEX value for this byte (example: 2E):"),hex(getByte(pos)));
+      if(entered===null)return;
+      const clean=entered.trim();
+      if(!/^[0-9a-f]{2}$/i.test(clean)){alert(tr("القيمة غير صحيحة. أدخل رقمين HEX فقط.","Invalid value. Enter exactly two HEX digits."));return;}
+      const value=parseInt(clean,16),old=getByte(pos);
+      if(value!==old){state.undo.push({offset:pos,had:state.bytes.has(pos),value:state.bytes.get(pos)});state.bytes.set(pos,value);render();setStatus();}
+     }else select(pos);
+    });bytes.appendChild(cell);
    }
    // Decode UTF-16 LE/BE rows when null bytes indicate wide-character text.
    const evenZeros=rowValues.filter((_,i)=>i%2===1&&rowValues[i]===0).length;
@@ -124,7 +133,11 @@
   }catch(e){status("تعذر اللصق: انسخ بايتات HEX أولاً","Paste failed: copy HEX bytes first");}
  });
  $("hexSave").addEventListener("click",async()=>{
-  if(!dirty()){status("لا توجد تعديلات لحفظها","No changes to save");return;}
+  if(!dirty()){
+   const filename=$("hexFilename").textContent.trim();
+   status(`لا توجد تعديلات معلّقة. آخر عملية استبدال حُفظت تلقائيًا${filename?` في ${filename}`:""}.`,`No pending edits. The latest replacement was saved automatically${filename?` as ${filename}`:""}.`);
+   return;
+  }
   if(!confirm(tr("سيتم إنشاء نسخة جديدة من الملف بالتعديلات. متابعة؟","A new file copy will be created with these changes. Continue?")))return;
   const entries=Array.from(state.bytes.entries()).sort((a,b)=>a[0]-b[0]);
   const patches=[];let run=null;
@@ -232,8 +245,12 @@
  async function performReplace(all){
   try{
    if(!state.searchNeedleHex)throw new Error(tr("ابحث أولاً عن النص المطلوب.","Search for the target first."));
-   const replacement=encodeSearchValue();
-   if(replacement.length!==state.searchNeedleHex.length)throw new Error(tr("يجب أن يكون طول النص الجديد مساويًا لطول النص الأصلي بالبايت. مثال: bone ← true.","The replacement must have the same byte length as the original. Example: bone → true."));
+   let replacement=encodeSearchValue();
+   const originalLength=state.searchNeedleHex.length/2;
+   const replacementLength=replacement.length/2;
+   if(replacementLength>originalLength)throw new Error(tr("النص الجديد أطول من النص الأصلي؛ اختر نصًا أقصر أو مساويًا له.","The replacement is longer than the original. Use text of equal or shorter length."));
+   // Fixed-length replacement: pad every remaining byte with ASCII dot (0x2E).
+   if(replacementLength<originalLength)replacement=replacement.padEnd(originalLength*2,"2E");
    if(all&&!confirm(tr("سيتم استبدال جميع النتائج في الملف وإنشاء نسخة جديدة. متابعة؟","All matches will be replaced in a new file copy. Continue?")))return;
    if(!all&&(!state.currentMatch||state.currentMatch.length!==state.searchNeedleHex.length/2))throw new Error(tr("اختر نتيجة من قائمة نتائج البحث أولاً.","Select a search result first."));
    const body=new URLSearchParams();body.set("csrf",$("hexSaveForm").elements.csrf.value);body.set("needle",state.searchNeedleHex);body.set("replacement",replacement);body.set("all",all?"1":"0");

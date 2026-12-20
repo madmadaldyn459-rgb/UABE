@@ -4,11 +4,12 @@
  const rows=$("hexRows");
  if(!rows)return;
  const state={offset:0,size:0,bytes:new Map(),original:new Map(),selected:null,nibble:0,undo:[],clipboard:[],searchHits:[],searchIndex:0,loading:false};
- const PAGE=256;
+ const PAGE=512;
+ const BYTES_PER_ROW=16;
  const tr=(ar,en)=>((localStorage.getItem("chiko_uabe_language")||"ar")==="en"?en:ar);
  const status=(ar,en)=>{$("hexStatus").textContent=tr(ar,en);};
  const hex=n=>n.toString(16).padStart(2,"0").toUpperCase();
- const formatOffset=n=>n.toString(16).padStart(16,"0");
+ const formatOffset=n=>n.toString(16).padStart(8,"0").toUpperCase();
  const dirty=()=>state.bytes.size>0;
  function getByte(offset){return state.bytes.has(offset)?state.bytes.get(offset):state.original.get(offset);}
  function setStatus(){status(dirty()?`توجد ${state.bytes.size} تعديلات غير محفوظة`:`جاهز · ${state.size.toLocaleString()} بايت`,dirty()?`${state.bytes.size} unsaved byte changes`:`Ready · ${state.size.toLocaleString()} bytes`);$("hexUndo").disabled=!state.undo.length;}
@@ -22,21 +23,29 @@
    const raw=data.data.match(/../g)||[];
    state.original.clear();
    raw.forEach((v,i)=>state.original.set(state.offset+i,parseInt(v,16)));
-   $("hexSize").textContent=`${state.size.toLocaleString()} bytes`;
+   $("hexSize").textContent=`${state.size.toLocaleString()}${tr(" بايت"," bytes")}`;
    $("hexOffset").value=state.offset.toString(16);
    render();setStatus();
+   const pageNumber=Math.floor(state.offset/PAGE)+1;
+   const totalPages=Math.max(1,Math.ceil(state.size/PAGE));
+   const pageText=tr(`الجزء ${pageNumber} من ${totalPages}`,`Part ${pageNumber} of ${totalPages}`);
+   $("hexPageLabel").textContent=pageText;
+   $("hexPageBottom").textContent=pageText;
+   $("hexPrev").disabled=$("hexPrevBottom").disabled=state.offset<=0;
+   $("hexNext").disabled=$("hexNextBottom").disabled=state.offset+PAGE>=state.size;
+   rows.scrollTop=0;
   }catch(e){rows.innerHTML=`<div class="hex-loading">${e.message}</div>`;}
   finally{state.loading=false;}
  }
  function render(){
   const frag=document.createDocumentFragment();
   const count=state.original.size;
-  for(let start=0;start<count;start+=16){
+  for(let start=0;start<count;start+=BYTES_PER_ROW){
    const line=state.offset+start, row=document.createElement("div");row.className="hex-row";
    const off=document.createElement("span");off.className="hex-address";off.textContent=formatOffset(line);row.appendChild(off);
    const bytes=document.createElement("div");bytes.className="hex-byte-grid";
    let ascii="";
-   for(let i=0;i<16&&start+i<count;i++){
+   for(let i=0;i<BYTES_PER_ROW&&start+i<count;i++){
     const pos=line+i,val=getByte(pos),cell=document.createElement("button");
     cell.type="button";cell.className="hex-byte"+(state.selected===pos?" selected":"")+(state.bytes.has(pos)?" modified":"");
     cell.textContent=hex(val);cell.dataset.offset=pos;cell.setAttribute("aria-label",`Offset ${pos}, ${hex(val)}`);
@@ -47,7 +56,7 @@
    row.append(bytes,asciiEl);frag.appendChild(row);
   }
   rows.replaceChildren(frag);
-  $("hexPageInfo").textContent=`${state.offset.toString(16).toUpperCase()} – ${(state.offset+count).toString(16).toUpperCase()}`;
+  $("hexPageInfo").textContent=`0x${formatOffset(state.offset)} – 0x${formatOffset(state.offset+count)}`;
   updateSelection();
  }
  function select(pos){
@@ -74,8 +83,12 @@
   else if(e.key==="ArrowRight"&&state.selected!==null){e.preventDefault();select(Math.min(state.size-1,state.selected+1));}
   else if(e.key==="ArrowLeft"&&state.selected!==null){e.preventDefault();select(Math.max(0,state.selected-1));}
  });
- $("hexPrev").addEventListener("click",()=>load(Math.max(0,state.offset-PAGE)));
- $("hexNext").addEventListener("click",()=>load(Math.min(state.size-1,state.offset+PAGE)));
+ const previousPage=()=>load(Math.max(0,state.offset-PAGE));
+ const nextPage=()=>load(Math.min(Math.max(0,state.size-1),state.offset+PAGE));
+ $("hexPrev").addEventListener("click",previousPage);
+ $("hexNext").addEventListener("click",nextPage);
+ $("hexPrevBottom").addEventListener("click",previousPage);
+ $("hexNextBottom").addEventListener("click",nextPage);
  $("hexGo").addEventListener("click",()=>{let v=$("hexOffset").value.trim();let n=/^0x/i.test(v)?parseInt(v,16):parseInt(v,16);if(Number.isFinite(n))load(Math.max(0,Math.min(state.size-1,n)));});
  $("hexOffset").addEventListener("keydown",e=>{if(e.key==="Enter")$("hexGo").click();});
  $("hexUndo").addEventListener("click",()=>{
@@ -113,7 +126,10 @@
   }catch(e){alert(e.message);setStatus();}
   finally{$("hexSave").disabled=false;}
  });
- $("hexOpenSearch").addEventListener("click",()=>{$("hexSearchDialog").showModal();$("hexSearchValue").focus();});
+ $("hexOpenSearch").addEventListener("click",()=>{
+  $("hexSearchDialog").showModal();
+  // Keep the mobile keyboard closed until the user taps the value field.
+ });
  $("hexFind").addEventListener("click",async()=>{
   const params=new URLSearchParams({mode:$("hexSearchMode").value,q:$("hexSearchValue").value,width:$("hexSearchWidth").value,endian:$("hexEndian").value});
   $("hexSearchResults").textContent=tr("جارٍ البحث في الملف…","Searching file…");
@@ -134,6 +150,51 @@
   $("hexEndian").disabled=!(mode==="dec"||mode==="oct"||mode==="float"||mode==="double");
   $("hexSearchValue").placeholder=mode==="string"?"bone":mode==="hex"||mode==="hex_constant"?"4D 5A 90":mode==="float"?"1.0":"القيمة";
  });
+
+ function applyHexLanguage(lang){
+  const en=lang==="en";
+  const words={
+   hexOpenSearch:en?"Search":"بحث",hexUndo:en?"Undo":"تراجع",hexCopy:en?"Copy":"نسخ",
+   hexPaste:en?"Paste":"لصق",hexSave:en?"Save":"حفظ",hexPrev:en?"Previous":"السابق",
+   hexNext:en?"Next":"التالي",hexGo:en?"Go":"انتقال"
+  };
+  Object.entries(words).forEach(([id,value])=>{
+   const el=$(id);if(!el)return;
+   if(["hexOpenSearch","hexUndo","hexCopy","hexPaste","hexSave"].includes(id)){
+    const span=el.querySelector("span");if(span)span.textContent=value;
+    el.title=value;
+   }else el.textContent=value;
+  });
+  const labels={
+   hexSearchMode:en?["HEX Fragment","String","HEX Constant","DEC Constant","OCT Constant","Single precision","Double precision"]:["مقطع HEX","نص","قيمة HEX","قيمة عشرية","قيمة ثمانية","دقة مفردة","دقة مزدوجة"],
+   hexSearchWidth:en?["1 byte","2 bytes","4 bytes","8 bytes"]:["1 بايت","2 بايت","4 بايت","8 بايت"],
+   hexEndian:en?["Little endian","Big endian"]:["ترتيب صغير","ترتيب كبير"]
+  };
+  Object.entries(labels).forEach(([id,values])=>{
+   const el=$(id);if(el)Array.from(el.options).forEach((o,i)=>{if(values[i])o.textContent=values[i];});
+  });
+  const textMap={
+   ".hex-view-head span":en?["OFFSET","HEX BYTES","ASCII"]:["العنوان","بايتات HEX","النص"],
+   ".hex-dialog-head h2":en?"Advanced search":"بحث متقدم",
+   'label[for="hexSearchMode"]':en?"Search type":"نوع البحث",
+   'label[for="hexSearchValue"]':en?"Value":"القيمة",
+   'label[for="hexSearchWidth"]':en?"Value size":"حجم القيمة",
+   'label[for="hexEndian"]':en?"Byte order":"ترتيب البايتات",
+   ".hex-help":en?"Select a byte and type two HEX digits to edit it. Use Previous and Next to move through pages. Changes are saved to a new copy.":"اختر بايتًا واكتب رقمين HEX لتعديله. استخدم السابق والتالي للتنقل بين الأجزاء. تُحفظ التعديلات في نسخة جديدة.",
+   ".hex-view-foot #hexSelection":en?"No byte selected":"لم يتم تحديد بايت"
+  };
+  Object.entries(textMap).forEach(([selector,value])=>{
+   document.querySelectorAll(selector).forEach((el,i)=>{el.textContent=Array.isArray(value)?value[i]:value;});
+  });
+ }
+ document.addEventListener("change",e=>{
+  if(e.target?.id==="languageSelect")applyHexLanguage(e.target.value);
+ });
+ applyHexLanguage(localStorage.getItem("chiko_uabe_language")||"ar");
+ const oldLanguageSetter=window.CHIKO_SET_LANGUAGE;
+ if(typeof oldLanguageSetter==="function"){
+  window.CHIKO_SET_LANGUAGE=function(lang){oldLanguageSetter(lang);applyHexLanguage(lang);};
+ }
  $("hexSearchMode").dispatchEvent(new Event("change"));
  load(0);
 })();

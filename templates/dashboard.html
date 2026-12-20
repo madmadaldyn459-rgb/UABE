@@ -5,7 +5,7 @@
 <title>CHIKO UABE | مساحة العمل</title>
 <link rel="stylesheet" href="{{url_for('static',filename='style.css')}}">
 </head>
-<body class="dashboard-page">
+<body>
 <canvas id="particles"></canvas>
 <main class="wrap">
 <header class="row topbar">
@@ -16,23 +16,46 @@
 
 {% for category,message in get_flashed_messages(with_categories=true) %}<div class="flash {{category}}">{{message}}</div>{% endfor %}
 
-<section class="grid status-grid">
-  <div class="glass stat"><span>حالة المحرك</span><strong style="color:var(--good)">● جاهز</strong></div>
-  <div class="glass stat"><span>عدد الكائنات</span><strong>{{total}}</strong></div>
-  <div class="glass stat"><span>الملف المفتوح</span><strong class="filename">{{filename or 'لم ترفع ملفاً بعد'}}</strong></div>
-</section>
-
-<section class="glass card upload-card">
-  <div class="section-head"><div><div class="eyebrow">البداية</div><h2>١. رفع ملف Unity</h2><p class="muted">اختر ملفك من الهاتف أو الكمبيوتر. لا يشترط اسم امتداد محدد؛ سيحاول المحرك قراءة محتواه.</p></div><span class="step-icon">01</span></div>
-  <form method="post" action="{{url_for('upload')}}" enctype="multipart/form-data">
+{% if not filename %}
+<section class="welcome-upload glass">
+  <div class="welcome-mark">CU</div>
+  <div class="eyebrow">CHIKO UABE WORKSPACE</div>
+  <h2>ابدأ بتحديد ملف Unity</h2>
+  <p class="muted">اختر الملف الذي تريد تعديله. ستظهر أدوات العمل بعد تحميل الملف وقراءته بنجاح.</p>
+  <form method="post" action="{{url_for('upload')}}" enctype="multipart/form-data" class="first-upload-form">
     <input type="hidden" name="csrf" value="{{csrf}}">
-    <label>اختر الملف</label><input type="file" name="file" required>
-    <button class="btn primary-action" type="submit">رفع الملف وقراءته</button>
+    <label class="file-picker-label" for="initialUnityFile"><span class="file-picker-icon">↑</span><span><b>اختر ملف Unity من جهازك</b><small>اضغط هنا لتحديد الملف</small></span></label>
+    <input id="initialUnityFile" class="visually-hidden-file" type="file" name="file" required>
+    <div id="initialFileName" class="selected-file-name">لم يتم اختيار ملف بعد</div>
+    <button class="btn primary-action" type="submit">تحميل الملف وفتح مساحة العمل <span>←</span></button>
   </form>
-  <div class="tip"><b>ماذا بعد الرفع؟</b> إذا نجحت القراءة ستظهر قائمة الكائنات وعددها، وبعدها افتح أي قسم أدناه لتنفيذ عملية.</div>
+  <div class="upload-note"><span>✦</span> لن تظهر أدوات الاستخراج والاستبدال إلا بعد اختيار الملف.</div>
 </section>
-
-{% if filename %}
+{% else %}
+<section class="file-overview glass">
+  <div class="file-overview-main">
+    <div class="file-type-icon">U</div>
+    <div class="file-overview-copy"><div class="eyebrow">CURRENT UNITY FILE</div><h2 class="active-filename">{{filename}}</h2><p class="muted">تم تحميل الملف بنجاح. مساحة العمل جاهزة للتعديل.</p></div>
+  </div>
+  <div class="file-stats">
+    <div><small>عدد الكائنات</small><strong>{{total}}</strong></div>
+    <div><small>حجم الملف</small><strong>{{file_size or '—'}}</strong></div>
+    <div><small>حالة الملف</small><strong class="file-ready">● جاهز</strong></div>
+  </div>
+  <div class="file-controls">
+    <button type="button" class="btn secondary" id="showChangeFile">تغيير الملف</button>
+    <form method="post" action="{{url_for('clear_file')}}" onsubmit="return confirm('سيتم إغلاق الملف الحالي والعودة إلى شاشة اختيار ملف جديد. هل تريد المتابعة؟')"><input type="hidden" name="csrf" value="{{csrf}}"><button class="btn danger" type="submit">إلغاء الملف الحالي</button></form>
+  </div>
+  <div id="changeFilePanel" class="change-file-panel" hidden>
+    <form method="post" action="{{url_for('upload')}}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf" value="{{csrf}}"><label for="changeUnityFile">اختر ملف Unity آخر</label><input id="changeUnityFile" type="file" name="file" required>
+      <button class="btn primary-action" type="submit">تحميل الملف الجديد</button>
+    </form>
+  </div>
+</section>
+<section class="path-area">
+ <button type="button" class="btn path-toggle-button" id="togglePathList" aria-expanded="false" aria-controls="pathListPanel"><span class="path-toggle-symbol">☷</span><span id="pathToggleText">إظهار قائمة PathID</span><span class="path-toggle-count">{{total}} عنصر</span></button>
+ <div id="pathListPanel" class="path-list-panel" hidden>
 <section class="glass card explorer">
  <div class="section-head"><div><div class="eyebrow">استعراض الملف</div><h2>٢. مستكشف الكائنات</h2><p class="muted">ابحث عن العنصر بواسطة PathID أو Type أو الاسم، ثم اضغط «فتح / تعديل».</p></div><span class="pill">{{total}} OBJECTS</span></div>
  <form method="get" class="formgrid">
@@ -42,6 +65,11 @@
  </form>
  <div class="pathid-help"><b>طريقة الاستخدام:</b> اضغط على أي PathID لعرض خياراته، أو حدّد عدة عناصر بالمربعات ثم نفّذ استبدالاً جماعياً.</div>
  <div class="tablebox"><table><thead><tr><th><input type="checkbox" id="selectAllPathIds" aria-label="تحديد كل عناصر الصفحة"></th><th>#</th><th>PathID</th><th>النوع</th><th>الاسم</th><th>الخيارات</th></tr></thead><tbody>{%for obj in objects%}<tr><td><input class="path-check" type="checkbox" value="{{obj.path_id}}" aria-label="تحديد PathID {{obj.path_id}}"></td><td>{{(page-1)*100+loop.index}}</td><td><button type="button" class="pid pid-action" data-pid="{{obj.path_id}}" data-type="{{obj.type_name|e}}" data-name="{{obj.name|e}}">{{obj.path_id}}</button></td><td><span class="pill">{{obj.type_name}}</span></td><td>{{obj.name}}</td><td><button type="button" class="btn small open-path-actions" data-pid="{{obj.path_id}}" data-type="{{obj.type_name|e}}" data-name="{{obj.name|e}}">خيارات</button></td></tr>{%else%}<tr><td colspan="6" class="empty">لا توجد نتائج مطابقة.</td></tr>{%endfor%}</tbody></table></div>
+ <dialog id="pathActionDialog" class="path-dialog"><div class="dialog-top"><div><div class="eyebrow">PATHID ACTIONS</div><h3>خيارات العنصر</h3><p class="muted" id="pathDialogMeta"></p></div><button type="button" class="dialog-close" id="closePathDialog" aria-label="إغلاق">×</button></div><div class="dialog-actions"><a class="btn secondary" id="viewPathObject" href="#">عرض / تحرير</a><form method="post" action="{{url_for('download_dump')}}"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="path_id" id="extractPathId"><label>صيغة الاستخراج</label><select name="format"><option value="json">JSON</option><option value="txt">TXT</option></select><button class="btn" type="submit">استخراج وتنزيل</button></form><form method="post" action="{{url_for('replace_one')}}" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="path_id" id="replacePathId"><label>صيغة الاستبدال</label><select name="format"><option value="json">JSON</option><option value="txt">TXT</option></select><label>ملف الاستبدال</label><input type="file" name="replacement" accept=".txt,.json" required><button class="btn" type="submit">استبدال هذا العنصر</button></form></div></dialog>
+ <div class="row pager"><span class="muted">الصفحة {{page}} من {{pages}}</span><div class="actions">{%if page>1%}<a class="btn secondary small" href="{{url_for('dashboard',q=query,sort=sort,page=page-1)}}">السابق</a>{%endif%}{%if page<pages%}<a class="btn secondary small" href="{{url_for('dashboard',q=query,sort=sort,page=page+1)}}">التالي</a>{%endif%}</div></div>
+</section>
+ </div>
+</section>
  <div class="bulk-panel">
   <div class="bulk-head"><b>إجراءات العناصر المحددة</b><span id="selectedPathCount">لم تحدد أي عنصر</span></div>
   <div class="bulk-actions-grid">
@@ -59,20 +87,12 @@
    </form>
   </div>
  </div>
- <dialog id="pathActionDialog" class="path-dialog"><div class="dialog-top"><div><div class="eyebrow">PATHID ACTIONS</div><h3>خيارات العنصر</h3><p class="muted" id="pathDialogMeta"></p></div><button type="button" class="dialog-close" id="closePathDialog" aria-label="إغلاق">×</button></div><div class="dialog-actions"><a class="btn secondary" id="viewPathObject" href="#">عرض / تحرير</a><form method="post" action="{{url_for('download_dump')}}"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="path_id" id="extractPathId"><label>صيغة الاستخراج</label><select name="format"><option value="json">JSON</option><option value="txt">TXT</option></select><button class="btn" type="submit">استخراج وتنزيل</button></form><form method="post" action="{{url_for('replace_one')}}" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{{csrf}}"><input type="hidden" name="path_id" id="replacePathId"><label>صيغة الاستبدال</label><select name="format"><option value="json">JSON</option><option value="txt">TXT</option></select><label>ملف الاستبدال</label><input type="file" name="replacement" accept=".txt,.json" required><button class="btn" type="submit">استبدال هذا العنصر</button></form></div></dialog>
- <div class="row pager"><span class="muted">الصفحة {{page}} من {{pages}}</span><div class="actions">{%if page>1%}<a class="btn secondary small" href="{{url_for('dashboard',q=query,sort=sort,page=page-1)}}">السابق</a>{%endif%}{%if page<pages%}<a class="btn secondary small" href="{{url_for('dashboard',q=query,sort=sort,page=page+1)}}">التالي</a>{%endif%}</div></div>
-</section>
-{% endif %}
 
-<div class="section-title"><div class="eyebrow">الأدوات</div><h2>٣. اختر ما تريد فعله</h2><p class="muted">كل زر يفتح الأدوات التابعة له. اضغط على اسم القسم لعرض الخيارات.</p></div>
-<nav class="tool-nav" aria-label="التنقل بين مجموعات الأدوات">
- <a href="#extractGroup"><span>01</span> الاستخراج</a>
- <a href="#replaceGroup"><span>02</span> الاستبدال والتعديل</a>
- <a href="#specialGroup"><span>03</span> الأدوات الخاصة</a>
- <a href="#saveGroup"><span>04</span> الحفظ والتنزيل</a>
- <a href="#colorGroup"><span>05</span> الألوان</a>
- <a href="#historyGroup"><span>06</span> السجل</a>
-</nav>
+<section class="workspace-actions">
+<div class="section-title"><div class="eyebrow">WORKSPACE TOOLS</div><h2>أدوات تعديل الملف</h2><p class="muted">اختر مجموعة العمل المناسبة. كل مجموعة تضم الأدوات المرتبطة بوظيفة واحدة.</p></div>
+<div class="quick-tool-nav">
+ <a href="#extractGroup" class="quick-tool-link">⇩ <span>استخراج</span></a><a href="#replaceGroup" class="quick-tool-link">⇄ <span>استبدال وتعديل</span></a><a href="#specialGroup" class="quick-tool-link">⚙ <span>أدوات خاصة</span></a><a href="#saveGroup" class="quick-tool-link">⬇ <span>حفظ وتنزيل</span></a>
+</div>
 
 <details class="glass tool-group" id="extractGroup">
  <summary><span class="group-symbol">⇩</span><span class="group-copy"><b>الاستخراج</b><small>استخراج أي عنصر أو مجموعة بصيغة TXT أو JSON</small></span><span class="chevron">＋</span></summary>
@@ -143,8 +163,24 @@
  </div></div>
 </details>
 
+</section>
+{% endif %}
+
 <div class="footer">CHIKO UABE · ArisuFxPy 1.25.7 · احتفظ دائماً بنسخة من الملف الأصلي.</div>
 </main>
+<script>
+(() => {
+ const fileInput=document.getElementById('initialUnityFile');
+ const fileName=document.getElementById('initialFileName');
+ fileInput?.addEventListener('change',()=>{if(fileName)fileName.textContent=fileInput.files?.[0]?.name||'لم يتم اختيار ملف بعد';});
+ const changeButton=document.getElementById('showChangeFile');
+ const changePanel=document.getElementById('changeFilePanel');
+ changeButton?.addEventListener('click',()=>{changePanel.hidden=!changePanel.hidden;if(!changePanel.hidden){changePanel.scrollIntoView({behavior:'smooth',block:'nearest'});document.getElementById('changeUnityFile')?.focus();}});
+ const pathButton=document.getElementById('togglePathList');
+ const pathPanel=document.getElementById('pathListPanel');
+ pathButton?.addEventListener('click',()=>{pathPanel.hidden=!pathPanel.hidden;const hidden=pathPanel.hidden;pathButton.setAttribute('aria-expanded',String(!hidden));const label=document.getElementById('pathToggleText');if(label)label.textContent=hidden?'إظهار قائمة PathID':'إخفاء قائمة PathID';if(!hidden)pathPanel.scrollIntoView({behavior:'smooth',block:'start'});});
+})();
+</script>
 <script>window.CHIKO_EXPORTS={{session_exports|tojson}};window.CHIKO_EXPORT_ITEMS={{export_items|tojson}};</script>
 <script src="{{url_for('static',filename='app.js')}}"></script>
 </body></html>

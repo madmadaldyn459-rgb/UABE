@@ -32,8 +32,8 @@
  window.addEventListener('resize',()=>{resize();last=0;start()},{passive:true});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else start()});
 })();
-function togglePassword(){const p=document.getElementById('password');const b=document.getElementById('togglePass');if(!p)return;p.type=p.type==='password'?'text':'password';const lang=localStorage.getItem('chiko_uabe_language')||'ar';const words={ar:['إظهار','إخفاء'],en:['Show','Hide'],fr:['Afficher','Masquer'],hi:['दिखाएँ','छिपाएँ'],es:['Mostrar','Ocultar'],de:['Anzeigen','Ausblenden']};b.textContent=(words[lang]||words.ar)[p.type==='password'?0:1];}
-document.addEventListener('submit',e=>{const b=e.target.querySelector('button[type=submit],button:not([type])');if(b&&!b.dataset.noLoading){b.dataset.original=b.innerHTML;b.innerHTML='جارٍ التنفيذ…';b.disabled=true;}});
+function togglePassword(){const p=document.getElementById('password');const b=document.getElementById('togglePass');if(!p)return;p.type=p.type==='password'?'text':'password';const lang=localStorage.getItem('chiko_uabe_language')||'ar';const words={ar:['إظهار','إخفاء'],en:['Show','Hide']};b.textContent=(words[lang]||words.ar)[p.type==='password'?0:1];}
+document.addEventListener('submit',e=>{const b=e.target.querySelector('button[type=submit],button:not([type])');if(b&&!b.dataset.noLoading){b.dataset.original=b.innerHTML;b.innerHTML=(localStorage.getItem('chiko_uabe_language')||'ar')==='en'?'Processing…':'جارٍ التنفيذ…';b.disabled=true;}});
 (() => {
  const colors=[['أحمر','FF0000'],['أخضر','00FF00'],['أزرق','0000FF'],['أصفر','FFFF00'],['سماوي','00FFFF'],['أرجواني','FF00FF'],['أبيض','FFFFFF'],['أسود','000000'],['برتقالي','FFA500'],['وردي','FFC0CB'],['بنفسجي','800080'],['بني','A52A2A'],['رمادي','808080'],['فضي','C0C0C0'],['ذهبي','FFD700'],['ليموني','BFFF00'],['أخضر داكن','006400'],['أخضر فاتح','90EE90'],['أزرق داكن','00008B'],['أزرق فاتح','ADD8E6'],['كحلي','000080'],['تركوازي','40E0D0'],['نيلي','4B0082'],['لافندر','E6E6FA'],['مرجاني','FF7F50'],['سلموني','FA8072'],['قرمزي','DC143C'],['عنابي','800000'],['بيج','F5F5DC'],['عاجي','FFFFF0'],['كاكي','F0E68C'],['زيتوني','808000'],['نعناعي','98FF98'],['زمردي','50C878'],['فيروزي','30D5C8'],['أزرق سماوي','87CEEB'],['ليلكي','C8A2C8'],['موف','E0B0FF'],['فوشيا','FF00FF'],['خوخي','FFE5B4'],['كرزي','DE3163'],['شوكولاتي','7B3F00'],['قمحي','F5DEB3'],['ثلجي','F0FFFF'],['أزرق ملكي','4169E1'],['أخضر بحري','2E8B57'],['أحمر طوبي','B22222'],['أصفر ليموني','FFFACD']];
  const palette=document.getElementById('rgbPalette');
@@ -62,7 +62,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  dialog?.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
  const checks=[...document.querySelectorAll('.path-check')],all=document.getElementById('selectAllPathIds');
  const hidden=document.getElementById('selectedPathIds'),exportHidden=document.getElementById('selectedExportPathIds'),count=document.getElementById('selectedPathCount');
- function update(){const ids=checks.filter(c=>c.checked).map(c=>c.value);if(hidden)hidden.value=ids.join(',');if(exportHidden)exportHidden.value=ids.join(',');if(count)count.textContent=ids.length?`تم تحديد ${ids.length} عنصر`:'لم تحدد أي عنصر';if(all){all.checked=checks.length>0&&ids.length===checks.length;all.indeterminate=ids.length>0&&ids.length<checks.length;}}
+ function update(){const ids=checks.filter(c=>c.checked).map(c=>c.value);if(hidden)hidden.value=ids.join(',');if(exportHidden)exportHidden.value=ids.join(',');if(count)count.textContent=ids.length?((localStorage.getItem('chiko_uabe_language')||'ar')==='en'?`Selected ${ids.length} item(s)`:`تم تحديد ${ids.length} عنصر`):((localStorage.getItem('chiko_uabe_language')||'ar')==='en'?'No items selected':'لم تحدد أي عنصر');if(all){all.checked=checks.length>0&&ids.length===checks.length;all.indeterminate=ids.length>0&&ids.length<checks.length;}}
  all?.addEventListener('change',()=>{checks.forEach(c=>c.checked=all.checked);update();});checks.forEach(c=>c.addEventListener('change',update));
  ['selectedReplaceForm','selectedExportForm'].forEach(id=>document.getElementById(id)?.addEventListener('submit',e=>{update();const field=e.target.querySelector('input[name=path_ids]');if(!field?.value){e.preventDefault();alert('حدد PathID واحدة على الأقل أولاً.');}}));update();
 });
@@ -259,25 +259,160 @@ document.addEventListener('DOMContentLoaded',()=>{
  Object.assign(dictionaries.en,{
   'مساحة عمل ملفات Unity':'Unity file workspace','ابدأ باختيار ملف Unity':'Start by choosing a Unity file','اختر الملف الذي تريد تعديله. ستظهر أدوات العمل بعد تحميله بنجاح.':'Choose the file you want to edit. Workspace tools appear after it loads successfully.','اختر ملف Unity من جهازك':'Choose a Unity file from your device','لم يتم اختيار ملف بعد':'No file selected yet','تحميل الملف وبدء العمل':'Load file and start working','تتم معالجة الملف داخل مساحة العمل الخاصة بجلسـتك':'Your file is processed inside your private session workspace','CURRENT UNITY FILE':'CURRENT UNITY FILE','جاهز للعمل':'Ready to work','تغيير الملف':'Change file','إلغاء الملف':'Remove file','إظهار قائمة PathID':'Show PathID list','إخفاء قائمة PathID':'Hide PathID list','مستكشف الكائنات':'Object explorer','ابحث بـ PathID أو Type أو Name':'Search by PathID, Type, or Name','إجراءات العناصر المحددة':'Selected object actions','حفظ الملف المعدّل':'Save modified file','اختر طريقة الضغط ثم اضغط حفظ لتنفيذ الضغط وإنشاء النسخة وتنزيلها':'Choose a compression method, then save to compress, create, and download the copy','ضغط وحفظ النسخة النهائية':'Compress and save final copy','طريقة الضغط':'Compression method','ضغط وحفظ وتنزيل الملف':'Compress, save, and download file'
  });
- Object.assign(dictionaries.fr,{'مساحة عمل ملفات Unity':'Espace de travail Unity','ابدأ باختيار ملف Unity':'Commencez par choisir un fichier Unity','تغيير الملف':'Changer de fichier','إلغاء الملف':'Retirer le fichier','إظهار قائمة PathID':'Afficher la liste PathID','إخفاء قائمة PathID':'Masquer la liste PathID','مستكشف الكائنات':'Explorateur d’objets','حفظ الملف المعدّل':'Enregistrer le fichier modifié','طريقة الضغط':'Méthode de compression','ضغط وحفظ وتنزيل الملف':'Compresser, enregistrer et télécharger'});
- Object.assign(dictionaries.hi,{'مساحة عمل ملفات Unity':'Unity फ़ाइल कार्यक्षेत्र','ابدأ باختيار ملف Unity':'Unity फ़ाइल चुनकर शुरू करें','تغيير الملف':'फ़ाइल बदलें','إلغاء الملف':'फ़ाइल हटाएँ','إظهار قائمة PathID':'PathID सूची दिखाएँ','إخفاء قائمة PathID':'PathID सूची छिपाएँ','مستكشف الكائنات':'ऑब्जेक्ट एक्सप्लोरर','حفظ الملف المعدّل':'संशोधित फ़ाइल सहेजें','طريقة الضغط':'कंप्रेशन विधि','ضغط وحفظ وتنزيل الملف':'कंप्रेस करें, सहेजें और डाउनलोड करें'});
- Object.assign(dictionaries.es,{'مساحة عمل ملفات Unity':'Espacio de trabajo Unity','ابدأ باختيار ملف Unity':'Comienza eligiendo un archivo Unity','تغيير الملف':'Cambiar archivo','إلغاء الملف':'Quitar archivo','إظهار قائمة PathID':'Mostrar lista PathID','إخفاء قائمة PathID':'Ocultar lista PathID','مستكشف الكائنات':'Explorador de objetos','حفظ الملف المعدّل':'Guardar archivo modificado','طريقة الضغط':'Método de compresión','ضغط وحفظ وتنزيل الملف':'Comprimir, guardar y descargar'});
- Object.assign(dictionaries.de,{'مساحة عمل ملفات Unity':'Unity-Datei-Arbeitsbereich','ابدأ باختيار ملف Unity':'Wähle zunächst eine Unity-Datei','تغيير الملف':'Datei wechseln','إلغاء الملف':'Datei entfernen','إظهار قائمة PathID':'PathID-Liste anzeigen','إخفاء قائمة PathID':'PathID-Liste ausblenden','مستكشف الكائنات':'Objekt-Explorer','حفظ الملف المعدّل':'Bearbeitete Datei speichern','طريقة الضغط':'Komprimierungsmethode','ضغط وحفظ وتنزيل الملف':'Komprimieren, speichern und herunterladen'});
- const languages={ar:{dir:'rtl',name:'العربية'},en:{dir:'ltr',name:'English'},fr:{dir:'ltr',name:'Français'},hi:{dir:'ltr',name:'हिन्दी'},es:{dir:'ltr',name:'Español'},de:{dir:'ltr',name:'Deutsch'}};
+ Object.assign(dictionaries.en,{
+  'مساحة عمل ملفات Unity':'Unity file workspace',
+  'ابدأ باختيار ملف Unity':'Start by choosing a Unity file',
+  'اختر الملف الذي تريد تعديله. ستظهر أدوات العمل بعد تحميله بنجاح.':'Choose the file you want to edit. Your workspace tools will appear after the file loads successfully.',
+  'اسحب ملف Unity وأفلته هنا':'Drag and drop your Unity file here',
+  'أو اختره من جهازك — يدعم الهاتف والكمبيوتر':'or browse your device — mobile and desktop supported',
+  'استعراض الملفات':'Browse files',
+  'اختر ملفًا للمتابعة':'Choose a file to continue',
+  'لم يتم اختيار ملف بعد':'No file selected yet',
+  'تم اختيار الملف':'File selected',
+  'اختر ملف Unity من جهازك':'Choose a Unity file from your device',
+  'تحميل الملف وبدء العمل':'Load file and start working',
+  'تتم معالجة الملف داخل مساحة العمل الخاصة بجلسـتك':'Your file is processed inside your private session workspace',
+  'تسجيل الخروج':'Log out',
+  'تغيير الملف':'Change file',
+  'إلغاء الملف':'Remove file',
+  'جاهز للعمل':'Ready to work',
+  'عنصر':'objects',
+  'مستكشف الكائنات':'Object explorer',
+  'ابحث بـ PathID أو Type أو Name':'Search by PathID, Type, or Name',
+  'كلمة البحث':'Search',
+  'ترتيب النتائج':'Sort results',
+  'الترتيب الأصلي':'Original order',
+  'PathID تصاعدي':'PathID ascending',
+  'PathID تنازلي':'PathID descending',
+  'حسب النوع':'By type',
+  'حسب الاسم':'By name',
+  'بحث':'Search',
+  'مسح':'Clear',
+  'بحث وترتيب':'Search and sort',
+  'لا توجد نتائج.':'No results found.',
+  'النوع':'Type','الاسم':'Name','فتح':'Open','خيارات':'Options',
+  'السابق':'Previous','التالي':'Next',
+  'إجراءات العناصر المحددة':'Selected item actions',
+  'لم تحدد أي عنصر':'No items selected',
+  'صيغة الاستخراج':'Export format','صيغة الاستبدال':'Replacement format',
+  'ملف الاستبدال':'Replacement file','استبدال المحدد':'Replace selected',
+  'استخراج المحدد ZIP':'Export selected as ZIP',
+  'حدد PathID واحدة على الأقل أولاً.':'Select at least one PathID first.',
+  'تم تحديد':'Selected',
+  'أدوات تعديل الملف':'File editing tools',
+  'اختر مجموعة العمل المناسبة. كل مجموعة تحتوي الأدوات المرتبطة بها فقط.':'Choose the relevant work group. Each group contains only its related tools.',
+  'الاستخراج':'Export','استبدال عنصر واحد':'Replace one object',
+  'استخراج عنصر واحد':'Export one object','استخراج مجموعة عناصر':'Export multiple objects',
+  'استبدال جماعي':'Batch replacement','الاستبدال والتعديل':'Replace and edit',
+  'الأدوات الخاصة':'Special tools','حفظ الملف المعدّل':'Save modified file',
+  'لوحة الألوان RGB':'RGB color palette',
+  'سجل العمليات والعناصر المستخرجة':'Activity and exported objects',
+  'صيغة البيانات':'Data format','صيغة التحرير':'Editing format',
+  'ملف التعديل':'Edit file','العناصر المستهدفة':'Target objects',
+  'طريقة تحديد العناصر':'Object selection method',
+  'جميع العناصر':'All objects','PathID محددة':'Selected PathIDs',
+  'استخراج وتنزيل العنصر':'Export and download object',
+  'استخراج وتنزيل ZIP':'Export and download ZIP',
+  'تنفيذ الاستبدال الجماعي':'Run batch replacement',
+  'تنفيذ الاستبدال المتعدد':'Run multiple replacement',
+  'ملف ZIP':'ZIP file','النص القديم':'Old text','النص الجديد':'New text',
+  'استبدال النص وتنزيل ZIP':'Replace text and download ZIP',
+  'طريقة الضغط':'Compression method',
+  'ضغط وحفظ وتنزيل الملف':'Compress, save, and download file',
+  'ضغط وحفظ النسخة النهائية':'Compress and save final copy',
+  'سيُنشئ الموقع نسخة جديدة بالطريقة المختارة، ويحافظ على الملف الأصلي داخل مساحة العمل حتى نجاح الحفظ.':'A new copy will be created using the selected method. The original remains in your workspace until saving succeeds.',
+  'نسخ HEX':'Copy HEX','لا توجد عمليات بعد.':'No operations yet.',
+  'إغلاق':'Close','إلغاء':'Cancel','حفظ التعديلات':'Save changes',
+  'نسخ المحتوى':'Copy content','معلومات الكائن':'Object information',
+  'محرر الكائنات':'Object editor','العودة إلى لوحة التحكم':'Back to dashboard',
+  'إظهار':'Show','إخفاء':'Hide','إظهار كلمة المرور':'Show password',
+  'إخفاء كلمة المرور':'Hide password','إظهار قائمة PathID':'Show PathID list',
+  'إخفاء قائمة PathID':'Hide PathID list',
+  'تأكيد حفظ التعديلات في نسخة جديدة؟':'Save changes to a new copy?',
+  'هل تريد تطبيق نفس ملف التعديل على العناصر المحددة؟':'Apply the same edit file to the selected items?',
+  'هل تريد صنع اختراق جدران؟':'Create the wall hack modification?',
+  'هل تريد صنع هيدشوت في البطن؟':'Create the belly headshot modification?',
+  'جارٍ التنفيذ…':'Processing…',
+  'حدد PathID واحدة على الأقل أولاً.':'Select at least one PathID first.',
+  'مثال: 123456789':'Example: 123456789',
+  'اكتب PathID أو Type أو Name':'Enter PathID, Type, or Name',
+  'اكتب اسم Type أو Name':'Enter a Type or Name',
+  'ضع كل PathID في سطر':'Enter each PathID on a separate line',
+  'تحديد الكل':'Select all','تحديد كل عناصر الصفحة':'Select all items on this page',
+  'لا توجد نتائج مطابقة.':'No matching results.',
+  'PathID المراد استبداله':'PathID to replace',
+  'اختر طريقة الضغط ثم اضغط حفظ لتنفيذ الضغط وإنشاء النسخة وتنزيلها':'Choose a compression method, then save to compress and download the new copy.',
+  'معلومات الكائن':'Object information','العودة إلى لوحة التحكم':'Back to dashboard',
+  'تسجيل الدخول':'Sign in','كلمة المرور':'Password',
+  'أدخل كلمة المرور للمتابعة':'Enter your password to continue',
+  'مرحباً بعودتك':'Welcome back',
+  'مساحة عمل متقدمة لإدارة ملفات Unity وتعديلها بأمان.':'An advanced workspace to manage and safely edit Unity files.',
+  'دخول إلى مساحة العمل':'Enter workspace'
+ });
+ dictionaries.ar=Object.assign(dictionaries.ar||{}, {
+  'ADVANCED UNITY TOOLKIT':'مجموعة أدوات Unity المتقدمة',
+  'START YOUR WORKSPACE':'ابدأ مساحة عملك',
+  'CURRENT UNITY FILE':'ملف Unity الحالي',
+  'OBJECT BROWSER':'مستكشف الكائنات',
+  'WORKSPACE TOOLS':'أدوات مساحة العمل',
+  'UNITY ASSET FILE':'ملف أصول Unity',
+  'UNITY ASSET WORKSPACE':'مساحة عمل أصول Unity',
+  'OBJECT EDITOR':'محرر الكائنات',
+  'TXT / JSON WORKSPACE':'مساحة عمل TXT وJSON',
+  'ARISUFXPY ENGINE':'محرك ArisuFxPy',
+  'CHIKO UABE · ARISUFXPY ENGINE':'CHIKO UABE · محرك ArisuFxPy'
+ });
+ const languages={ar:{dir:'rtl',name:'العربية'},en:{dir:'ltr',name:'English'}};
  const storageKey='chiko_uabe_language';
+ function translateTextNode(node,dict){
+  if(!node||node.nodeType!==Node.TEXT_NODE||node.parentElement?.closest('script,style,textarea,code,pre'))return;
+  if(node.__chikoOriginal===undefined)node.__chikoOriginal=node.nodeValue;
+  const raw=node.__chikoOriginal;
+  const key=raw.trim();
+  node.nodeValue=dict[key]?raw.replace(key,dict[key]):raw;
+ }
+ function translateElementAttributes(root,dict){
+  const selector='[placeholder],[aria-label],[title]';
+  const elements=[];
+  if(root.nodeType===Node.ELEMENT_NODE&&root.matches?.(selector))elements.push(root);
+  root.querySelectorAll?.(selector).forEach(el=>elements.push(el));
+  elements.forEach(el=>['placeholder','aria-label','title'].forEach(attr=>{
+   const store='data-chiko-original-'+attr;
+   if(!el.hasAttribute(store)&&el.hasAttribute(attr))el.setAttribute(store,el.getAttribute(attr));
+   const original=el.getAttribute(store);
+   if(original!==null)el.setAttribute(attr,dict[original]||original);
+  }));
+ }
  function applyLanguage(lang){
   if(!languages[lang])lang='ar';
   const dict=dictionaries[lang]||{};
   document.documentElement.lang=lang;document.documentElement.dir=languages[lang].dir;
   document.querySelectorAll('#languageSelect').forEach(s=>s.value=lang);
   const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
-  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
-  nodes.forEach(node=>{if(node.parentElement?.closest('script,style,textarea,code,pre'))return;if(node.__chikoOriginal===undefined)node.__chikoOriginal=node.nodeValue;const raw=node.__chikoOriginal;node.nodeValue=raw;const key=raw.trim();if(dict[key])node.nodeValue=raw.replace(key,dict[key]);});
-  document.querySelectorAll('[placeholder],[aria-label],[title],[onclick]').forEach(el=>['placeholder','aria-label','title','onclick'].forEach(a=>{const v=el.getAttribute(a);if(v&&dict[v])el.setAttribute(a,dict[v]);}));
-  const titles={'ar':'CHIKO UABE | مساحة العمل','en':'CHIKO UABE | Workspace','fr':'CHIKO UABE | Espace de travail','hi':'CHIKO UABE | वर्कस्पेस','es':'CHIKO UABE | Espacio de trabajo','de':'CHIKO UABE | Arbeitsbereich'};
-  if(document.title.includes('CHIKO UABE'))document.title=titles[lang];
+  while(walker.nextNode())translateTextNode(walker.currentNode,dict);
+  translateElementAttributes(document.body,dict);
+  const titles={'ar':'CHIKO UABE | مساحة العمل','en':'CHIKO UABE | Workspace'};
+  const isLogin=!!document.getElementById('password');
+  const isObject=!!document.getElementById('edit-data');
+  if(isLogin)document.title=lang==='en'?'CHIKO UABE | Secure Access':'CHIKO UABE | تسجيل الدخول';
+  else if(isObject)document.title=lang==='en'?'CHIKO UABE | Object Editor':'CHIKO UABE | محرر الكائنات';
+  else if(document.getElementById('initialUnityFile')||document.querySelector('.file-overview'))document.title=titles[lang];
   localStorage.setItem(storageKey,lang);
  }
+ // Translate text and labels added later by interactive components as well.
+ const languageObserver=new MutationObserver(records=>{
+  const lang=localStorage.getItem(storageKey)||'ar';
+  const dict=dictionaries[lang]||{};
+  records.forEach(record=>record.addedNodes.forEach(node=>{
+   if(node.nodeType===Node.TEXT_NODE)translateTextNode(node,dict);
+   else if(node.nodeType===Node.ELEMENT_NODE){
+    const walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);
+    while(walker.nextNode())translateTextNode(walker.currentNode,dict);
+    translateElementAttributes(node,dict);
+   }
+  }));
+ });
+ if(document.body)languageObserver.observe(document.body,{childList:true,subtree:true});
  document.addEventListener('change',e=>{if(e.target?.id==='languageSelect')applyLanguage(e.target.value);});
  document.addEventListener('DOMContentLoaded',()=>applyLanguage(localStorage.getItem(storageKey)||'ar'));
  // Also apply immediately when this script is loaded after the page markup.
@@ -291,7 +426,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  const panel=document.getElementById('pathListPanel');
  const label=document.getElementById('pathToggleText');
  const lang=()=>localStorage.getItem('chiko_uabe_language')||'ar';
- const labels={ar:['إظهار قائمة PathID','إخفاء قائمة PathID'],en:['Show PathID list','Hide PathID list'],fr:['Afficher la liste PathID','Masquer la liste PathID'],hi:['PathID सूची दिखाएँ','PathID सूची छिपाएँ'],es:['Mostrar lista PathID','Ocultar lista PathID'],de:['PathID-Liste anzeigen','PathID-Liste ausblenden']};
+ const labels={ar:['إظهار قائمة PathID','إخفاء قائمة PathID'],en:['Show PathID list','Hide PathID list']};
  function refresh(){if(!toggle||!panel)return;const hidden=panel.hidden;toggle.setAttribute('aria-expanded',String(!hidden));if(label)label.textContent=(labels[lang()]||labels.ar)[hidden?0:1];}
  if(toggle&&panel){toggle.addEventListener('click',()=>{panel.hidden=!panel.hidden;refresh();if(!panel.hidden)panel.scrollIntoView({behavior:'smooth',block:'nearest'});});refresh();}
  document.querySelectorAll('#languageSelect').forEach(s=>s.addEventListener('change',()=>setTimeout(refresh,0)));
@@ -301,5 +436,25 @@ document.addEventListener('DOMContentLoaded',()=>{
  if(changeButton&&changeInput&&changeForm){changeButton.addEventListener('click',()=>changeInput.click());changeInput.addEventListener('change',()=>{if(changeInput.files&&changeInput.files.length)changeForm.submit();});}
  const initial=document.getElementById('initialUnityFile');
  const initialName=document.getElementById('initialFileName');
- if(initial&&initialName)initial.addEventListener('change',()=>{initialName.textContent=initial.files?.[0]?.name||'لم يتم اختيار ملف بعد';});
+ const drop=document.getElementById('initialFileDrop');
+ const submit=document.getElementById('initialUploadSubmit');
+ const formatSize=bytes=>bytes<1024*1024?`${(bytes/1024).toFixed(1)} KB`:`${(bytes/1024/1024).toFixed(2)} MB`;
+ const updateFile=()=>{
+  const file=initial?.files?.[0];
+  const isEnglish=(localStorage.getItem('chiko_uabe_language')||'ar')==='en';
+  if(initialName)initialName.textContent=file?`${file.name} · ${formatSize(file.size)}`:(isEnglish?'No file selected yet':'لم يتم اختيار ملف بعد');
+  if(drop)drop.classList.toggle('has-file',!!file);
+  if(submit){submit.disabled=!file;submit.innerHTML=file?(isEnglish?'Upload file and start <span>→</span>':'تحميل الملف وبدء العمل <span>←</span>'):(isEnglish?'Choose a file to continue <span>→</span>':'اختر ملفًا للمتابعة <span>←</span>');}
+ };
+ if(initial){
+  initial.addEventListener('change',updateFile);
+  if(drop){
+   ['dragenter','dragover'].forEach(type=>drop.addEventListener(type,event=>{event.preventDefault();drop.classList.add('is-dragging');}));
+   ['dragleave','dragend','drop'].forEach(type=>drop.addEventListener(type,event=>{event.preventDefault();drop.classList.remove('is-dragging');}));
+   drop.addEventListener('drop',event=>{const files=event.dataTransfer?.files;if(files?.length){try{initial.files=files;}catch(_){return;}updateFile();}});
+   drop.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();initial.click();}});
+  }
+  document.querySelectorAll('#languageSelect').forEach(select=>select.addEventListener('change',updateFile));
+  updateFile();
+ }
 });

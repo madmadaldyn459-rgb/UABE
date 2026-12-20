@@ -256,6 +256,13 @@ document.addEventListener('DOMContentLoaded',()=>{
    "اختر TXT أو JSON قبل التعديل. في TextAsset يعرض TXT النص الخام، أما الأنواع الأخرى فيكون TXT ملفاً نصياً يحتوي بنية JSON نفسها. لا يتغير محتوى الكائن بسبب اختيار الامتداد وحده.":"Wähle vor der Bearbeitung TXT oder JSON. Bei TextAsset zeigt TXT den Rohtext; bei anderen Typen enthält TXT dieselbe JSON-Struktur als Text. Die Auswahl der Dateiendung allein ändert den Objektinhalt nicht.",
    "تحقق من البيانات قبل الحفظ، واحتفظ دائماً بالملف الأصلي.":"Prüfe die Daten vor dem Speichern und bewahre immer die Originaldatei auf."
  };
+ Object.assign(dictionaries.en,{
+  'مساحة عمل ملفات Unity':'Unity file workspace','ابدأ باختيار ملف Unity':'Start by choosing a Unity file','اختر الملف الذي تريد تعديله. ستظهر أدوات العمل بعد تحميله بنجاح.':'Choose the file you want to edit. Workspace tools appear after it loads successfully.','اختر ملف Unity من جهازك':'Choose a Unity file from your device','لم يتم اختيار ملف بعد':'No file selected yet','تحميل الملف وبدء العمل':'Load file and start working','تتم معالجة الملف داخل مساحة العمل الخاصة بجلسـتك':'Your file is processed inside your private session workspace','CURRENT UNITY FILE':'CURRENT UNITY FILE','جاهز للعمل':'Ready to work','تغيير الملف':'Change file','إلغاء الملف':'Remove file','إظهار قائمة PathID':'Show PathID list','إخفاء قائمة PathID':'Hide PathID list','مستكشف الكائنات':'Object explorer','ابحث بـ PathID أو Type أو Name':'Search by PathID, Type, or Name','إجراءات العناصر المحددة':'Selected object actions','حفظ الملف المعدّل':'Save modified file','اختر طريقة الضغط ثم اضغط حفظ لتنفيذ الضغط وإنشاء النسخة وتنزيلها':'Choose a compression method, then save to compress, create, and download the copy','ضغط وحفظ النسخة النهائية':'Compress and save final copy','طريقة الضغط':'Compression method','ضغط وحفظ وتنزيل الملف':'Compress, save, and download file'
+ });
+ Object.assign(dictionaries.fr,{'مساحة عمل ملفات Unity':'Espace de travail Unity','ابدأ باختيار ملف Unity':'Commencez par choisir un fichier Unity','تغيير الملف':'Changer de fichier','إلغاء الملف':'Retirer le fichier','إظهار قائمة PathID':'Afficher la liste PathID','إخفاء قائمة PathID':'Masquer la liste PathID','مستكشف الكائنات':'Explorateur d’objets','حفظ الملف المعدّل':'Enregistrer le fichier modifié','طريقة الضغط':'Méthode de compression','ضغط وحفظ وتنزيل الملف':'Compresser, enregistrer et télécharger'});
+ Object.assign(dictionaries.hi,{'مساحة عمل ملفات Unity':'Unity फ़ाइल कार्यक्षेत्र','ابدأ باختيار ملف Unity':'Unity फ़ाइल चुनकर शुरू करें','تغيير الملف':'फ़ाइल बदलें','إلغاء الملف':'फ़ाइल हटाएँ','إظهار قائمة PathID':'PathID सूची दिखाएँ','إخفاء قائمة PathID':'PathID सूची छिपाएँ','مستكشف الكائنات':'ऑब्जेक्ट एक्सप्लोरर','حفظ الملف المعدّل':'संशोधित फ़ाइल सहेजें','طريقة الضغط':'कंप्रेशन विधि','ضغط وحفظ وتنزيل الملف':'कंप्रेस करें, सहेजें और डाउनलोड करें'});
+ Object.assign(dictionaries.es,{'مساحة عمل ملفات Unity':'Espacio de trabajo Unity','ابدأ باختيار ملف Unity':'Comienza eligiendo un archivo Unity','تغيير الملف':'Cambiar archivo','إلغاء الملف':'Quitar archivo','إظهار قائمة PathID':'Mostrar lista PathID','إخفاء قائمة PathID':'Ocultar lista PathID','مستكشف الكائنات':'Explorador de objetos','حفظ الملف المعدّل':'Guardar archivo modificado','طريقة الضغط':'Método de compresión','ضغط وحفظ وتنزيل الملف':'Comprimir, guardar y descargar'});
+ Object.assign(dictionaries.de,{'مساحة عمل ملفات Unity':'Unity-Datei-Arbeitsbereich','ابدأ باختيار ملف Unity':'Wähle zunächst eine Unity-Datei','تغيير الملف':'Datei wechseln','إلغاء الملف':'Datei entfernen','إظهار قائمة PathID':'PathID-Liste anzeigen','إخفاء قائمة PathID':'PathID-Liste ausblenden','مستكشف الكائنات':'Objekt-Explorer','حفظ الملف المعدّل':'Bearbeitete Datei speichern','طريقة الضغط':'Komprimierungsmethode','ضغط وحفظ وتنزيل الملف':'Komprimieren, speichern und herunterladen'});
  const languages={ar:{dir:'rtl',name:'العربية'},en:{dir:'ltr',name:'English'},fr:{dir:'ltr',name:'Français'},hi:{dir:'ltr',name:'हिन्दी'},es:{dir:'ltr',name:'Español'},de:{dir:'ltr',name:'Deutsch'}};
  const storageKey='chiko_uabe_language';
  function applyLanguage(lang){
@@ -277,3 +284,22 @@ document.addEventListener('DOMContentLoaded',()=>{
  applyLanguage(localStorage.getItem(storageKey)||'ar');
  window.CHIKO_SET_LANGUAGE=applyLanguage;
 })();
+
+// Compact PathID panel and one-tap file replacement.
+document.addEventListener('DOMContentLoaded',()=>{
+ const toggle=document.getElementById('togglePathList');
+ const panel=document.getElementById('pathListPanel');
+ const label=document.getElementById('pathToggleText');
+ const lang=()=>localStorage.getItem('chiko_uabe_language')||'ar';
+ const labels={ar:['إظهار قائمة PathID','إخفاء قائمة PathID'],en:['Show PathID list','Hide PathID list'],fr:['Afficher la liste PathID','Masquer la liste PathID'],hi:['PathID सूची दिखाएँ','PathID सूची छिपाएँ'],es:['Mostrar lista PathID','Ocultar lista PathID'],de:['PathID-Liste anzeigen','PathID-Liste ausblenden']};
+ function refresh(){if(!toggle||!panel)return;const hidden=panel.hidden;toggle.setAttribute('aria-expanded',String(!hidden));if(label)label.textContent=(labels[lang()]||labels.ar)[hidden?0:1];}
+ if(toggle&&panel){toggle.addEventListener('click',()=>{panel.hidden=!panel.hidden;refresh();if(!panel.hidden)panel.scrollIntoView({behavior:'smooth',block:'nearest'});});refresh();}
+ document.querySelectorAll('#languageSelect').forEach(s=>s.addEventListener('change',()=>setTimeout(refresh,0)));
+ const changeButton=document.getElementById('changeFileButton');
+ const changeInput=document.getElementById('changeUnityFile');
+ const changeForm=document.getElementById('changeFileForm');
+ if(changeButton&&changeInput&&changeForm){changeButton.addEventListener('click',()=>changeInput.click());changeInput.addEventListener('change',()=>{if(changeInput.files&&changeInput.files.length)changeForm.submit();});}
+ const initial=document.getElementById('initialUnityFile');
+ const initialName=document.getElementById('initialFileName');
+ if(initial&&initialName)initial.addEventListener('change',()=>{initialName.textContent=initial.files?.[0]?.name||'لم يتم اختيار ملف بعد';});
+});

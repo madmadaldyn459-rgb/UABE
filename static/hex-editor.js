@@ -42,16 +42,27 @@
   const frag=document.createDocumentFragment();
   const count=state.original.size;
   for(let start=0;start<count;start+=BYTES_PER_ROW){
-   const line=state.offset+start, row=document.createElement("div");row.className="hex-row";
+   const line=state.offset+start, row=document.createElement("div");row.className="hex-row";row.dataset.rowOffset=String(line);
    const off=document.createElement("span");off.className="hex-address";off.textContent=formatOffset(line);row.appendChild(off);
    const bytes=document.createElement("div");bytes.className="hex-byte-grid";
-   let ascii="";
+   const rowValues=[];
    for(let i=0;i<BYTES_PER_ROW&&start+i<count;i++){
-    const pos=line+i,val=getByte(pos),cell=document.createElement("button");
+    const pos=line+i,val=getByte(pos);rowValues.push(val);
+    const cell=document.createElement("button");
     cell.type="button";cell.className="hex-byte"+(state.selected===pos?" selected":"")+(state.bytes.has(pos)?" modified":"")+(state.currentMatch&&pos>=state.currentMatch.offset&&pos<state.currentMatch.offset+state.currentMatch.length?" search-hit":"");
     cell.textContent=hex(val);cell.dataset.offset=pos;cell.setAttribute("aria-label",`Offset ${pos}, ${hex(val)}`);
     cell.addEventListener("click",()=>select(pos));bytes.appendChild(cell);
-    ascii+=val>=32&&val<=126?String.fromCharCode(val):".";
+   }
+   // Decode UTF-16 LE/BE rows when null bytes indicate wide-character text.
+   const evenZeros=rowValues.filter((_,i)=>i%2===1&&rowValues[i]===0).length;
+   const oddZeros=rowValues.filter((_,i)=>i%2===0&&rowValues[i]===0).length;
+   let ascii="";
+   if(rowValues.length>=4&&evenZeros>=Math.floor(rowValues.length/4)){
+    for(let i=0;i<rowValues.length;i+=2){const c=rowValues[i];if(c===0)continue;ascii+=c>=32&&c<=126?String.fromCharCode(c):"·";}
+   }else if(rowValues.length>=4&&oddZeros>=Math.floor(rowValues.length/4)){
+    for(let i=1;i<rowValues.length;i+=2){const c=rowValues[i];if(c===0)continue;ascii+=c>=32&&c<=126?String.fromCharCode(c):"·";}
+   }else{
+    ascii=rowValues.map(v=>v>=32&&v<=126?String.fromCharCode(v):(v===0?" ":"·")).join("");
    }
    const asciiEl=document.createElement("div");asciiEl.className="hex-ascii";asciiEl.textContent=ascii;
    row.append(bytes,asciiEl);frag.appendChild(row);
@@ -127,9 +138,15 @@
   }catch(e){alert(e.message);setStatus();}
   finally{$("hexSave").disabled=false;}
  });
- $("hexOpenSearch").addEventListener("click",()=>{
+ const openSearch=()=>{
   $("hexSearchDialog").showModal();
   // Keep the mobile keyboard closed until the user taps the value field.
+ };
+ $("hexOpenSearch").addEventListener("click",openSearch);
+ $("hexHomeSearch").addEventListener("click",openSearch);
+ $("hexHomeContent").addEventListener("click",()=>{
+  $("hexContentPanel").hidden=false;
+  $("hexContentPanel").scrollIntoView({behavior:"smooth",block:"start"});
  });
  $("hexFind").addEventListener("click",async()=>{
   const query=$("hexSearchValue").value.trim();
@@ -144,7 +161,7 @@
    const replaceable=['string','hex','hex_constant'].includes($('hexSearchMode').value);
    $('hexReplaceOne').disabled=true;$('hexReplaceAll').disabled=!replaceable||!data.matches.length;
    const results=$('hexSearchResults');results.replaceChildren();
-   $('hexResultsSummary').textContent=tr(`تم العثور على ${data.count} نتيجة مرتبة حسب موقعها في الملف.`,`Found ${data.count} matches, sorted by file position.`)+(data.truncated?tr(' (تم عرض أول 500 نتيجة)',' (first 500 shown)'):'');
+   $('hexResultsSummary').textContent=tr(`تم العثور على ${data.count} نتيجة مرتبة حسب موقعها في الملف.`,`Found ${data.count} matches, sorted by file position.`)+(data.truncated?tr(' (النتائج المعروضة محدودة)',' (results are limited)'):'');
    if(!data.matches.length){const empty=document.createElement('div');empty.className='hex-empty-results';empty.textContent=tr('لم يتم العثور على نتائج مطابقة.','No matching results found.');results.append(empty);}
    else{
     const list=document.createElement('div');list.className='hex-hit-list';
@@ -158,12 +175,32 @@
      if(at>=0){preview.append(document.createTextNode(sample.slice(0,at)));const mark=document.createElement('mark');mark.textContent=sample.slice(at,at+q.length);preview.append(mark,document.createTextNode(sample.slice(at+q.length)));}else preview.textContent=sample;
      const action=document.createElement('span');action.className='hex-hit-action';action.textContent=tr('اضغط للتحديد والانتقال إلى موضع النص','Tap to select and jump to this text');
      card.append(top,preview,action);
-     card.addEventListener('click',()=>{
-      state.searchIndex=i;state.currentMatch={offset,length:data.needle.length/2};
-      list.querySelectorAll('.hex-hit-card').forEach(x=>x.classList.remove('active'));card.classList.add('active');
+     card.addEventListener('click',async()=>{
+      state.searchIndex=i;
+      state.currentMatch={offset,length:data.needle.length/2};
+      list.querySelectorAll('.hex-hit-card').forEach(x=>x.classList.remove('active'));
+      card.classList.add('active');
       $('hexReplaceOne').disabled=!replaceable;
       $('hexReplaceHint').textContent=tr(`تم تحديد النتيجة ${i+1} عند 0x${formatOffset(offset)}.`,`Match ${i+1} selected at 0x${formatOffset(offset)}.`);
-      load(offset).then(()=>{select(offset);render();});
+      // Close the modal first so the user can actually see the editor jump.
+      $('hexResultsDialog').close();
+      await load(offset);
+      select(offset);
+      // Center the matching byte inside the HEX scrolling viewport.
+      const target=rows.querySelector(`[data-offset="${offset}"]`);
+      if(target){
+       const row=target.closest('.hex-row');
+       if(row){
+        const rowRect=row.getBoundingClientRect();
+        const rowsRect=rows.getBoundingClientRect();
+        const top=rows.scrollTop+(rowRect.top-rowsRect.top);
+        rows.scrollTo({top:Math.max(0,top-(rows.clientHeight-row.offsetHeight)/2),behavior:'smooth'});
+       }
+       target.classList.add('search-hit');
+      }
+      render();
+      const selected=rows.querySelector(`[data-offset="${offset}"]`);
+      selected?.classList.add('selected','search-hit');
      });list.append(card);
     });results.append(list);
    }
@@ -214,13 +251,18 @@
  function applyHexLanguage(lang){
   const en=lang==="en";
   const words={
+   hexHomeSearch:en?"Search tools":"أدوات البحث والاستخراج",
+   hexHomeContent:en?"Show file contents":"إظهار محتوى الملف",
    hexOpenSearch:en?"Search":"بحث",hexUndo:en?"Undo":"تراجع",hexCopy:en?"Copy":"نسخ",
    hexPaste:en?"Paste":"لصق",hexSave:en?"Save":"حفظ",hexPrev:en?"Previous":"السابق",
    hexNext:en?"Next":"التالي",hexGo:en?"Go":"انتقال",hexReplaceOne:en?"Replace selected":"استبدال النتيجة المحددة",hexReplaceAll:en?"Replace all":"استبدال الكل"
   };
   Object.entries(words).forEach(([id,value])=>{
    const el=$(id);if(!el)return;
-   if(["hexOpenSearch","hexUndo","hexCopy","hexPaste","hexSave"].includes(id)){
+   if(id==="hexHomeSearch"||id==="hexHomeContent"){
+    const strong=el.querySelector("strong");if(strong)strong.textContent=value;
+    const small=el.querySelector("small");if(small)small.textContent=id==="hexHomeSearch"?(en?"Find text, view matches and jump to them":"ابحث عن النصوص واعرض النتائج وانتقل إليها"):(en?"Open the HEX editor and edit bytes":"فتح محرر HEX وتعديل البايتات");
+   }else if(["hexOpenSearch","hexUndo","hexCopy","hexPaste","hexSave"].includes(id)){
     const span=el.querySelector("span");if(span)span.textContent=value;
     el.title=value;
    }else el.textContent=value;

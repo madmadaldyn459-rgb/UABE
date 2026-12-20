@@ -366,7 +366,7 @@
    const originalLength=state.searchNeedleHex.length/2;
    const replacementLength=replacement.length/2;
    if(replacementLength>originalLength)throw new Error(tr("النص الجديد أطول من النص الأصلي؛ اختر نصًا أقصر أو مساويًا له.","The replacement is longer than the original. Use text of equal or shorter length."));
-   if(replacementLength<originalLength)replacement=replacement.padEnd(originalLength*2,"2E");
+   if(replacementLength<originalLength)replacement=replacement.padEnd(originalLength*2,"00");
 
    if(all&&!confirm(tr("سيتم استبدال جميع النتائج في الملف وإنشاء نسخة جديدة. متابعة؟","All matches will be replaced in a new file copy. Continue?")))return;
    if(!all&&(!state.currentMatch||state.currentMatch.length!==state.searchNeedleHex.length/2))throw new Error(tr("اختر نتيجة من قائمة نتائج البحث أولاً.","Select a search result first."));

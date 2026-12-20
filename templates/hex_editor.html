@@ -12,6 +12,11 @@
  <div class="brand"><div class="logo">HX</div><div><div class="eyebrow">BINARY WORKSPACE</div><h1>HEX EDITOR</h1><div class="muted" id="hexFilename">{{filename}}</div></div></div>
  <div class="header-actions"><div class="language-bar compact"><label for="languageSelect">🌐</label><select id="languageSelect" aria-label="Choose language"><option value="ar">العربية</option><option value="en">English</option></select></div><a class="btn secondary" href="{{url_for('dashboard')}}">العودة</a></div>
 </header>
+<section class="hex-home-actions glass" id="hexHomeActions">
+ <button type="button" class="hex-home-action primary-action" id="hexHomeSearch"><span class="hex-home-icon">⌕</span><span><strong>أدوات البحث والاستخراج</strong><small>ابحث عن النصوص واعرض النتائج وانتقل إليها</small></span><span class="hex-home-arrow">←</span></button>
+ <button type="button" class="hex-home-action" id="hexHomeContent"><span class="hex-home-icon">▤</span><span><strong>إظهار محتوى الملف</strong><small>فتح محرر HEX وتعديل البايتات</small></span><span class="hex-home-arrow">←</span></button>
+</section>
+<div id="hexContentPanel" hidden>
 <section class="hex-toolbar glass">
  <button type="button" class="hex-tool" id="hexOpenSearch" title="بحث">⌕<span>بحث</span></button>
  <button type="button" class="hex-tool" id="hexUndo" title="تراجع" disabled>↶<span>تراجع</span></button>
@@ -43,6 +48,7 @@
  <div class="hex-view-foot"><span id="hexSelection">لم يتم تحديد بايت</span><span id="hexPageInfo"></span></div>
 </section>
 <section class="hex-help muted">اختر بايتًا لتعديله. اكتب رقمين HEX؛ ويمكنك التنقل بين الأجزاء من أزرار السابق والتالي. تُحفظ التعديلات في نسخة جديدة.</section>
+</div>
 <dialog id="hexSearchDialog" class="hex-search-dialog">
  <form method="dialog" class="hex-dialog-head"><div><div class="eyebrow">FIND IN FILE</div><h2>البحث في الملف</h2></div><button class="dialog-close" value="cancel" aria-label="إغلاق">×</button></form>
  <div class="hex-search-fields"><section class="hex-search-panel">

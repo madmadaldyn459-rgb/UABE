@@ -5,7 +5,7 @@
 .btn{appearance:none;border:1px solid #9875ff77;border-radius:12px;padding:12px 18px;min-height:44px;background:linear-gradient(115deg,#7950df,#356fe0);color:#fff;font-family:inherit;font-size:14px;font-weight:800;line-height:1.2;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-shadow:0 7px 22px #6243db30;transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s,filter .2s,border-color .2s}.btn:hover{transform:translateY(-3px);filter:brightness(1.13);box-shadow:0 12px 27px #6545e955;border-color:#c0aaff}.btn:active{transform:scale(.97);box-shadow:0 3px 10px #0005}.btn:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}.btn.secondary{background:#1b1b30;border:1px solid #484663;color:#e3e0fa;box-shadow:none}.btn.danger-outline{background:#321a2a;border:1px solid #9c4969;color:#ffc5d4;box-shadow:none}.btn.small{min-height:34px;padding:8px 12px;font-size:12px}
 input,select,textarea{width:100%;min-width:0;min-height:45px;padding:11px 13px;border:1px solid #45435f;border-radius:11px;background:#0c0d19;color:var(--text);font:inherit;outline:none;transition:border-color .18s,box-shadow .18s,background .18s}input:focus,select:focus,textarea:focus{border-color:#9a79ff;box-shadow:0 0 0 3px #8b64ff24;background:#101020}input[type=file]{padding:7px;background:#0d1020}input[type=file]::file-selector-button{border:0;border-radius:8px;padding:9px 12px;margin-left:10px;background:#283d60;color:#eff5ff;font-weight:800}input[type=checkbox]{width:17px;height:17px;min-height:17px;accent-color:var(--purple)}label{display:block;margin:0 0 7px;color:#d3d0e8;font-size:12px;font-weight:800}
 /* First screen: upload only */
-.upload-stage{width:min(650px,100%);margin:clamp(38px,10vh,105px) auto 40px;padding:clamp(25px,5vw,46px);text-align:center;border:1px solid #49416d;border-radius:25px;background:linear-gradient(145deg,#19172ff2,#111426f5);box-shadow:0 28px 90px #0008,0 0 55px #7048dc12;position:relative;overflow:hidden}.upload-stage:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,transparent,var(--purple),var(--blue),transparent)}.upload-emblem{width:66px;height:66px;margin:0 auto 17px;display:grid;place-items:center;border-radius:20px;background:linear-gradient(140deg,#7850dc,#326fdc);font-size:36px;font-weight:300;box-shadow:0 12px 32px #6847dc55}.upload-stage h2{font-size:clamp(23px,4vw,30px);margin:10px 0}.upload-stage>p{margin:0 auto 24px;max-width:450px}.first-upload{display:grid;gap:15px}.file-drop{display:grid;justify-items:center;gap:6px;padding:24px 14px;border:1px dashed #7770a5;border-radius:16px;background:#0c0e1d;cursor:pointer;transition:.2s}.file-drop:hover{border-color:#ad91ff;background:#17152a;transform:translateY(-2px)}.file-drop .file-icon{font-size:28px;color:#b59aff}.file-drop b{font-size:15px}.file-drop small{color:var(--muted);font-weight:500}.file-drop input{max-width:100%;border:0;background:transparent;padding:5px}.first-upload>.btn{width:100%;min-height:51px}.upload-foot{margin-top:18px;color:#8f8ba9;font-size:11px}
+.upload-stage{width:min(650px,100%);margin:clamp(38px,10vh,105px) auto 40px;padding:clamp(25px,5vw,46px);text-align:center;border:1px solid #49416d;border-radius:25px;background:linear-gradient(145deg,#19172ff2,#111426f5);box-shadow:0 28px 90px #0008,0 0 55px #7048dc12;position:relative;overflow:hidden}.upload-stage:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,transparent,var(--purple),var(--blue),transparent)}.upload-emblem{width:66px;height:66px;margin:0 auto 17px;display:grid;place-items:center;border-radius:20px;background:linear-gradient(140deg,#7850dc,#326fdc);font-size:36px;font-weight:300;box-shadow:0 12px 32px #6847dc55}.upload-stage h2{font-size:clamp(23px,4vw,30px);margin:10px 0}.upload-stage>p{margin:0 auto 24px;max-width:450px}.first-upload{display:grid;gap:15px}.file-drop{display:grid;justify-items:center;gap:6px;padding:24px 14px;border:1px dashed #7770a5;border-radius:16px;background:#0c0e1d;cursor:pointer;transition:.2s}.file-drop:hover{border-color:#ad91ff;background:#17152a;transform:translateY(-2px)}.file-drop .file-icon{font-size:28px;color:#b59aff}.file-drop b{font-size:15px}.file-drop small{color:var(--muted);font-weight:500}.file-drop input.file-input-hidden{display:none!important}.first-upload>.btn{width:100%;min-height:51px}.upload-foot{margin-top:18px;color:#8f8ba9;font-size:11px}
 /* File overview */
 .file-overview{padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:18px;border-color:#514777;margin-bottom:15px}.file-overview-main{display:flex;align-items:center;gap:14px;min-width:0}.file-type-icon{width:53px;height:53px;flex:0 0 53px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(145deg,#7850df,#326fdf);font-size:24px;font-weight:950}.file-overview-copy{min-width:0}.file-overview-copy h2{font-size:18px;margin:3px 0 5px;overflow-wrap:anywhere}.file-meta{display:flex;gap:13px;flex-wrap:wrap;color:var(--muted);font-size:11px}.status-live{color:var(--good)}.file-controls{display:flex;gap:9px;flex-wrap:wrap;flex:0 0 auto}.file-controls form{margin:0}.path-toolbar{margin:13px 0}.path-toggle{width:100%;display:flex;align-items:center;gap:12px;padding:15px 19px;border:1px solid #7770b6;border-radius:16px;background:linear-gradient(105deg,#38265f,#1d4d87);color:#fff;font-family:inherit;font-size:17px;font-weight:800;cursor:pointer;box-shadow:0 9px 28px #2b2d7735;transition:transform .2s,filter .2s,box-shadow .2s}.path-toggle:hover{transform:translateY(-2px);filter:brightness(1.12);box-shadow:0 14px 32px #3b3d8c55}.path-toggle:active{transform:scale(.99)}.toggle-icon{font-size:25px}.path-total{margin-right:auto;font-size:12px;font-weight:700;color:#e1dcff;background:#ffffff18;padding:5px 10px;border-radius:20px}
 /* Compact PathID browser */
@@ -50,3 +50,40 @@ html[dir="ltr"] .file-drop{direction:ltr}
 html[dir="ltr"] .file-drop-title,html[dir="ltr"] .file-drop-hint,html[dir="ltr"] .file-selected{text-align:center}
 @media(max-width:760px){.upload-stage{margin:28px auto 26px;padding:27px 17px;border-radius:24px}.file-drop{min-height:225px;padding:24px 12px;border-radius:19px}.file-icon-wrap{width:57px;height:57px;border-radius:18px}.file-drop-title{font-size:15px}.upload-submit{min-height:54px!important}}
 @media(prefers-reduced-motion:reduce){.upload-emblem{animation:none}}
+
+/* V6: hide the browser-native file input UI; the custom browse control is the only visible picker. */
+.file-drop input.file-input-hidden,
+.file-drop input[type="file"] {
+  display: none !important;
+}
+.file-browse {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 0 20px;
+  margin-top: 8px;
+  border: 1px solid rgba(166,145,255,.34);
+  border-radius: 13px;
+  color: #fff;
+  background: linear-gradient(120deg, #6849d8, #326fda);
+  box-shadow: 0 8px 22px rgba(83,75,210,.22);
+  font-weight: 800;
+  transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+}
+.file-drop:hover .file-browse {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(83,75,210,.34);
+  filter: brightness(1.08);
+}
+.file-drop:focus-visible {
+  outline: 2px solid #a78bfa;
+  outline-offset: 4px;
+}
+.file-drop.is-dragging {
+  border-style: solid;
+  border-color: #8b75ff;
+  background: rgba(84,67,160,.18);
+  box-shadow: 0 0 0 4px rgba(139,117,255,.12);
+}

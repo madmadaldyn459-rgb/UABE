@@ -44,21 +44,24 @@
 </section>
 <section class="hex-help muted">اختر بايتًا لتعديله. اكتب رقمين HEX؛ ويمكنك التنقل بين الأجزاء من أزرار السابق والتالي. تُحفظ التعديلات في نسخة جديدة.</section>
 <dialog id="hexSearchDialog" class="hex-search-dialog">
- <form method="dialog" class="hex-dialog-head"><div><div class="eyebrow">FIND IN FILE</div><h2>بحث متقدم</h2></div><button class="dialog-close" value="cancel" aria-label="إغلاق">×</button></form>
+ <form method="dialog" class="hex-dialog-head"><div><div class="eyebrow">FIND IN FILE</div><h2>البحث في الملف</h2></div><button class="dialog-close" value="cancel" aria-label="إغلاق">×</button></form>
  <div class="hex-search-fields">
-  <label for="hexSearchMode">نوع البحث</label>
-  <select id="hexSearchMode">
-   <option value="hex">HEX Fragment</option><option value="string">String</option><option value="hex_constant">HEX Constant</option><option value="dec">DEC Constant</option><option value="oct">OCT Constant</option><option value="float">Single precision</option><option value="double">Double precision</option>
-  </select>
-  <label for="hexSearchValue">القيمة</label><input id="hexSearchValue" placeholder="مثال: bone" autocomplete="off" spellcheck="false">
-  <label for="hexReplaceValue">استبدال بـ</label><input id="hexReplaceValue" placeholder="النص الجديد، مثال: true" autocomplete="off" spellcheck="false">
-  <div class="hex-replace-actions">
-   <button type="button" class="btn secondary small" id="hexReplaceOne" disabled>استبدال النتيجة المحددة</button>
-   <button type="button" class="btn primary-action small" id="hexReplaceAll" disabled>استبدال الكل</button>
-  </div>
-  <div class="hex-search-options"><div><label for="hexSearchWidth">حجم القيمة</label><select id="hexSearchWidth"><option value="1">1 byte</option><option value="2">2 bytes</option><option value="4" selected>4 bytes</option><option value="8">8 bytes</option></select></div><div><label for="hexEndian">ترتيب البايتات</label><select id="hexEndian"><option value="little">Little endian</option><option value="big">Big endian</option></select></div></div>
-  <button type="button" class="btn primary-action" id="hexFind">بحث</button>
-  <div id="hexSearchResults" class="hex-search-results" aria-live="polite"></div>
+  <section class="hex-search-panel">
+   <div class="hex-panel-title"><span class="hex-panel-icon">⌕</span><div><strong>البحث</strong><small>اعثر على كل المواضع التي تحتوي على النص</small></div></div>
+   <label for="hexSearchMode">نوع البحث</label>
+   <select id="hexSearchMode">
+    <option value="hex">HEX Fragment</option><option value="string">String</option><option value="hex_constant">HEX Constant</option><option value="dec">DEC Constant</option><option value="oct">OCT Constant</option><option value="float">Single precision</option><option value="double">Double precision</option>
+   </select>
+   <label for="hexSearchValue">النص أو القيمة</label><input id="hexSearchValue" placeholder="مثال: bone" autocomplete="off" spellcheck="false">
+   <div class="hex-search-options"><div><label for="hexSearchWidth">حجم القيمة</label><select id="hexSearchWidth"><option value="1">1 byte</option><option value="2">2 bytes</option><option value="4" selected>4 bytes</option><option value="8">8 bytes</option></select></div><div><label for="hexEndian">ترتيب البايتات</label><select id="hexEndian"><option value="little">Little endian</option><option value="big">Big endian</option></select></div></div>
+   <button type="button" class="btn primary-action" id="hexFind">بحث عن جميع النتائج</button>
+   <div id="hexSearchResults" class="hex-search-results" aria-live="polite"><div class="hex-empty-results">اكتب كلمة ثم اضغط بحث لعرض جميع النتائج هنا.</div></div>
+  </section>
+  <section class="hex-replace-panel">
+   <div class="hex-panel-title"><span class="hex-panel-icon">⇄</span><div><strong>الاستبدال</strong><small id="hexReplaceHint">ابحث أولاً ثم اختر نتيجة أو استبدل جميع النتائج</small></div></div>
+   <label for="hexReplaceValue">استبدال النص المحدد بـ</label><input id="hexReplaceValue" placeholder="مثال: true" autocomplete="off" spellcheck="false">
+   <div class="hex-replace-actions"><button type="button" class="btn secondary small" id="hexReplaceOne" disabled>استبدال المحدد</button><button type="button" class="btn primary-action small" id="hexReplaceAll" disabled>استبدال الكل</button></div>
+  </section>
  </div>
 </dialog>
 <form id="hexSaveForm" hidden><input type="hidden" name="csrf" value="{{csrf}}"></form>

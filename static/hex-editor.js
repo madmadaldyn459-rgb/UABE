@@ -79,7 +79,7 @@
   render();setStatus();
  }
  document.addEventListener("keydown",e=>{
-  if(e.target.matches("input,select,textarea")||$("hexSearchDialog").open)return;
+  if(e.target.matches("input,select,textarea")||$("hexSearchDialog").open||$("hexResultsDialog").open)return;
   if(/^[0-9a-f]$/i.test(e.key)){e.preventDefault();editNibble(e.key);}
   else if(e.key==="ArrowRight"&&state.selected!==null){e.preventDefault();select(Math.min(state.size-1,state.selected+1));}
   else if(e.key==="ArrowLeft"&&state.selected!==null){e.preventDefault();select(Math.max(0,state.selected-1));}
@@ -132,46 +132,48 @@
   // Keep the mobile keyboard closed until the user taps the value field.
  });
  $("hexFind").addEventListener("click",async()=>{
-  const params=new URLSearchParams({mode:$("hexSearchMode").value,q:$("hexSearchValue").value,width:$("hexSearchWidth").value,endian:$("hexEndian").value});
-  $("hexSearchResults").textContent=tr("جارٍ البحث في الملف…","Searching file…");
+  const query=$("hexSearchValue").value.trim();
+  if(!query){alert(tr("اكتب كلمة البحث أولاً.","Enter a search term first."));return;}
+  const params=new URLSearchParams({mode:$(
+"hexSearchMode").value,q:query,width:$('hexSearchWidth').value,endian:$('hexEndian').value});
+  const findButton=$('hexFind');findButton.disabled=true;findButton.textContent=tr('جارٍ البحث…','Searching…');
   try{
-   const res=await fetch("/hex-search?"+params,{credentials:"same-origin"}),data=await res.json();
-   if(!res.ok||!data.ok)throw new Error(data.error||"Search failed");
-   state.searchHits=[...data.matches].sort((a,b)=>a-b);state.searchIndex=0;state.currentMatch=null;
-   state.searchNeedleHex=data.needle;
-   const replaceable=["string","hex","hex_constant"].includes($("hexSearchMode").value);
-   $("hexReplaceOne").disabled=true;
-   $("hexReplaceAll").disabled=!replaceable||!data.matches.length;
-   if(!data.matches.length){
-    const empty=document.createElement("div");empty.className="hex-empty-results";empty.textContent=tr("لم يتم العثور على أي نتيجة تطابق بحثك.","No results matched your search.");
-    $("hexSearchResults").replaceChildren(empty);$("hexReplaceHint").textContent=tr("لا توجد نتائج للاستبدال.","No matches available to replace.");return;
+   const res=await fetch('/hex-search?'+params,{credentials:'same-origin'}),data=await res.json();
+   if(!res.ok||!data.ok)throw new Error(data.error||'Search failed');
+   state.searchHits=[...data.matches].sort((a,b)=>a-b);state.searchIndex=-1;state.currentMatch=null;state.searchNeedleHex=data.needle;
+   const replaceable=['string','hex','hex_constant'].includes($('hexSearchMode').value);
+   $('hexReplaceOne').disabled=true;$('hexReplaceAll').disabled=!replaceable||!data.matches.length;
+   const results=$('hexSearchResults');results.replaceChildren();
+   $('hexResultsSummary').textContent=tr(`تم العثور على ${data.count} نتيجة مرتبة حسب موقعها في الملف.`,`Found ${data.count} matches, sorted by file position.`)+(data.truncated?tr(' (تم عرض أول 500 نتيجة)',' (first 500 shown)'):'');
+   if(!data.matches.length){const empty=document.createElement('div');empty.className='hex-empty-results';empty.textContent=tr('لم يتم العثور على نتائج مطابقة.','No matching results found.');results.append(empty);}
+   else{
+    const list=document.createElement('div');list.className='hex-hit-list';
+    const previewMap=new Map((data.previews||[]).map(item=>[item.offset,item.preview]));
+    state.searchHits.forEach((offset,i)=>{
+     const card=document.createElement('button');card.type='button';card.className='hex-hit-card';
+     const top=document.createElement('span');top.className='hex-hit-offset';top.textContent=`${tr('النتيجة','MATCH')} ${i+1} · 0x${formatOffset(offset)}`;
+     const preview=document.createElement('span');preview.className='hex-hit-preview';
+     const sample=previewMap.get(offset)||tr('لا توجد معاينة نصية','No text preview');
+     const q=$('hexSearchMode').value==='string'?query:'';const at=q?sample.toLowerCase().indexOf(q.toLowerCase()):-1;
+     if(at>=0){preview.append(document.createTextNode(sample.slice(0,at)));const mark=document.createElement('mark');mark.textContent=sample.slice(at,at+q.length);preview.append(mark,document.createTextNode(sample.slice(at+q.length)));}else preview.textContent=sample;
+     const action=document.createElement('span');action.className='hex-hit-action';action.textContent=tr('اضغط للتحديد والانتقال إلى موضع النص','Tap to select and jump to this text');
+     card.append(top,preview,action);
+     card.addEventListener('click',()=>{
+      state.searchIndex=i;state.currentMatch={offset,length:data.needle.length/2};
+      list.querySelectorAll('.hex-hit-card').forEach(x=>x.classList.remove('active'));card.classList.add('active');
+      $('hexReplaceOne').disabled=!replaceable;
+      $('hexReplaceHint').textContent=tr(`تم تحديد النتيجة ${i+1} عند 0x${formatOffset(offset)}.`,`Match ${i+1} selected at 0x${formatOffset(offset)}.`);
+      load(offset).then(()=>{select(offset);render();});
+     });list.append(card);
+    });results.append(list);
    }
-   const msg=document.createElement("div");msg.className="hex-results-summary";msg.textContent=tr(`تم العثور على ${data.count} نتيجة — مرتبة حسب موقعها في الملف`,`${data.count} results — sorted by file offset`)+(data.truncated?" · 500+":"");
-   const list=document.createElement("div");list.className="hex-hit-list";
-   const previewMap=new Map((data.previews||[]).map(item=>[item.offset,item.preview]));
-   state.searchHits.forEach((offset,i)=>{
-    const card=document.createElement("button");card.type="button";card.className="hex-hit-card";
-    const top=document.createElement("span");top.className="hex-hit-offset";top.textContent=`${tr("النتيجة","MATCH")} ${i+1} · 0x${formatOffset(offset)}`;
-    const preview=document.createElement("span");preview.className="hex-hit-preview";
-    const sample=previewMap.get(offset)||tr("لا توجد معاينة نصية","No text preview");
-    const query=$("hexSearchMode").value==="string"?$("hexSearchValue").value:"";
-    const at=query?sample.toLowerCase().indexOf(query.toLowerCase()):-1;
-    if(at>=0){preview.append(document.createTextNode(sample.slice(0,at)));const mark=document.createElement("mark");mark.textContent=sample.slice(at,at+query.length);preview.append(mark,document.createTextNode(sample.slice(at+query.length)));}
-    else preview.textContent=sample;
-    card.append(top,preview);
-    card.addEventListener("click",()=>{
-     state.searchIndex=i;state.currentMatch={offset,length:data.needle.length/2};
-     list.querySelectorAll(".hex-hit-card").forEach(x=>x.classList.remove("active"));card.classList.add("active");
-     $("hexReplaceOne").disabled=!replaceable;
-     $("hexReplaceHint").textContent=tr(`تم تحديد النتيجة ${i+1} عند 0x${formatOffset(offset)}.`, `Match ${i+1} selected at 0x${formatOffset(offset)}.`);
-     load(offset).then(()=>{select(offset);render();});
-    });
-    list.appendChild(card);
-   });
-   $("hexSearchResults").replaceChildren(msg,list);
-   $("hexReplaceHint").textContent=tr("اختر نتيجة من القائمة لتفعيل استبدال المحدد، أو استخدم استبدال الكل.","Select a result to enable Replace selected, or use Replace all.");
-  }catch(e){$("hexSearchResults").textContent=e.message;}
+   $('hexReplaceHint').textContent=replaceable?tr('اختر نتيجة من القائمة لتعديلها، أو استبدل جميع النتائج.','Select a result to replace it, or replace all matches.'):tr('هذا النوع من البحث للعثور على القيم فقط.','This search type is find-only.');
+   $('hexSearchDialog').close();$('hexResultsDialog').showModal();
+  }catch(e){alert(e.message);}
+  finally{findButton.disabled=false;findButton.textContent=tr('عرض النتائج','Show results');}
  });
+ $('hexResultsClose').addEventListener('click',()=>$('hexResultsDialog').close());
+ $('hexResultsDialog').addEventListener('click',e=>{if(e.target===$('hexResultsDialog'))$('hexResultsDialog').close();});
  function encodeSearchValue(){
   const mode=$("hexSearchMode").value,value=$("hexReplaceValue").value;
   if(!value)throw new Error(tr("اكتب النص الجديد أولاً.","Enter the replacement value first."));
@@ -195,10 +197,10 @@
    const button=all?$("hexReplaceAll"):$("hexReplaceOne");button.disabled=true;
    const res=await fetch("/hex-replace",{method:"POST",body,credentials:"same-origin"});const data=await res.json();
    if(!res.ok||!data.ok)throw new Error(data.error||"Replace failed");
-   $("hexSearchDialog").close();state.bytes.clear();state.original.clear();state.undo=[];state.selected=null;state.currentMatch=null;state.searchHits=[];state.searchNeedleHex="";
+   $("hexResultsDialog").close();$("hexSearchDialog").close();state.bytes.clear();state.original.clear();state.undo=[];state.selected=null;state.currentMatch=null;state.searchHits=[];state.searchNeedleHex="";
    await load(0);status(`تم استبدال ${data.count} نتيجة وحفظ نسخة جديدة.`,`Replaced ${data.count} match(es) and saved a new copy.`);
-  }catch(e){$("hexSearchResults").textContent=e.message;}
-  finally{$("hexReplaceOne").disabled=false;$("hexReplaceAll").disabled=false;}
+  }catch(e){alert(e.message);}
+  finally{$("hexReplaceOne").disabled=!state.currentMatch;$("hexReplaceAll").disabled=!state.searchHits.length||!state.searchNeedleHex;}
  }
  $("hexReplaceOne").addEventListener("click",()=>performReplace(false));
  $("hexReplaceAll").addEventListener("click",()=>performReplace(true));
@@ -236,7 +238,7 @@
    ".hex-dialog-head h2":en?"Find in file":"البحث في الملف",
    ".hex-panel-title strong":en?["Search","Replace"]:["البحث","الاستبدال"],
    ".hex-panel-title small":en?["Find every occurrence of the text","Search first, then select a result or replace all"]:["اعثر على كل المواضع التي تحتوي على النص","ابحث أولاً ثم اختر نتيجة أو استبدل جميع النتائج"],
-   "#hexFind":en?"Find all matches":"بحث عن جميع النتائج",
+   "#hexFind":en?"Show results":"عرض النتائج",
    "#hexReplaceOne":en?"Replace selected":"استبدال المحدد",
    "#hexReplaceAll":en?"Replace all":"استبدال الكل",
    'label[for="hexSearchMode"]':en?"Search type":"نوع البحث",
@@ -247,6 +249,12 @@
    ".hex-help":en?"Select a byte and type two HEX digits to edit it. Use Previous and Next to move through pages. Changes are saved to a new copy.":"اختر بايتًا واكتب رقمين HEX لتعديله. استخدم السابق والتالي للتنقل بين الأجزاء. تُحفظ التعديلات في نسخة جديدة.",
    ".hex-view-foot #hexSelection":en?"No byte selected":"لم يتم تحديد بايت"
   };
+  textMap["#hexResultsDialog h2"]=en?"Search results":"نتائج البحث";
+  textMap["#hexResultsDialog .hex-panel-title strong"]=en?"Replace text":"استبدال النص";
+  textMap["#hexResultsDialog .hex-panel-title small"]=en?"Select a result, then enter replacement text.":"اختر نتيجة من القائمة ثم اكتب النص البديل.";
+  textMap["#hexResultsDialog label[for=hexReplaceValue]"]=en?"Replace selected text with":"استبدال النص المحدد بـ";
+  textMap["#hexResultsClose"]=en?"×":"×";
+  textMap["#hexResultsDialog .hex-empty-results"]=en?"Enter a term and tap Show results.":"اكتب كلمة ثم اضغط عرض النتائج.";
   Object.entries(textMap).forEach(([selector,value])=>{
    document.querySelectorAll(selector).forEach((el,i)=>{el.textContent=Array.isArray(value)?value[i]:value;});
   });

@@ -379,3 +379,32 @@ html[dir="ltr"] .file-drop-title,html[dir="ltr"] .file-drop-hint,html[dir="ltr"]
  .hex-hit-preview{font-size:11px;line-height:1.6}
  .hex-replace-actions{grid-template-columns:1fr 1fr}
 }
+
+
+/* V14 — dedicated full-size searchable results workspace */
+.hex-search-dialog{width:min(560px,calc(100vw - 24px));max-height:82dvh;overflow-y:auto}
+.hex-results-dialog{width:min(900px,calc(100vw - 18px));height:min(92dvh,900px);max-height:92dvh;margin:auto;padding:0;overflow:hidden;border:1px solid #7969cf;border-radius:20px;background:#111321;color:#f5f3ff;box-shadow:0 28px 100px #000e;}
+.hex-results-dialog::backdrop{background:#02030bdc;backdrop-filter:blur(7px)}
+.results-dialog-head{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;background:#17182a;border-bottom:1px solid #ffffff18}
+.results-dialog-head h2{margin:4px 0;font-size:20px}
+.hex-results-summary-line{margin:5px 0 0;color:#b8a9ff;font-size:12px;line-height:1.6}
+.large-results{height:calc(100% - 255px);max-height:none;min-height:180px;overflow-y:auto;overscroll-behavior:contain;padding:12px;background:#090d18;scrollbar-width:thin;scrollbar-color:#7969cf #101321}
+.large-results .hex-hit-list{display:grid;grid-template-columns:1fr;gap:9px;direction:ltr}
+.large-results .hex-hit-card{padding:13px 14px;border-radius:12px;gap:8px}
+.large-results .hex-hit-offset{font-size:11px}
+.large-results .hex-hit-preview{font-size:13px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+.hex-hit-action{color:#a99bff;font-size:10px;direction:rtl;text-align:right}
+.results-replace-panel{margin:10px 12px 12px;padding:12px;display:grid;gap:8px;max-height:225px;overflow-y:auto}
+.results-replace-panel .hex-panel-title{margin:0;padding-bottom:7px}
+.results-replace-panel input{min-height:42px}
+.results-replace-panel .hex-replace-actions{grid-template-columns:1fr 1fr}
+@media(max-width:520px){
+ .hex-results-dialog{width:calc(100vw - 10px);height:94dvh;max-height:94dvh;border-radius:15px}
+ .results-dialog-head{padding:12px}
+ .results-dialog-head h2{font-size:17px}
+ .large-results{height:calc(100% - 270px);padding:8px}
+ .large-results .hex-hit-card{padding:11px}
+ .large-results .hex-hit-preview{font-size:12px;line-height:1.75}
+ .results-replace-panel{margin:7px;padding:9px;max-height:245px}
+ .results-replace-panel .hex-replace-actions{grid-template-columns:1fr 1fr}
+}

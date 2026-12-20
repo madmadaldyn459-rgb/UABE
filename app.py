@@ -698,6 +698,173 @@ def download_response(path):
     )
 
 
+
+
+# ===============================
+# CHIKO HEX EDITOR
+# Raw-byte editing is performed on a new workspace copy. The uploaded
+# source remains untouched; each save creates a new version.
+# ===============================
+
+HEX_PAGE_SIZE = 256
+HEX_MAX_PATCH_BYTES = 4 * 1024 * 1024
+
+@app.get("/hex-editor")
+@login_required
+def hex_editor():
+    path = current_file()
+    if not path:
+        flash("ارفع ملف Unity أولاً.", "error")
+        return redirect(url_for("dashboard"))
+    return render_template(
+        "hex_editor.html",
+        filename=path.name,
+        file_size=path.stat().st_size,
+        csrf=session.get("csrf"),
+    )
+
+@app.get("/hex-data")
+@login_required
+def hex_data():
+    path = current_file()
+    if not path:
+        abort(404)
+    try:
+        offset = max(0, int(request.args.get("offset", "0")))
+        length = min(1024, max(16, int(request.args.get("length", str(HEX_PAGE_SIZE)))))
+    except ValueError:
+        abort(400)
+    size = path.stat().st_size
+    if offset > size:
+        abort(416)
+    with path.open("rb") as stream:
+        stream.seek(offset)
+        raw = stream.read(length)
+    return {
+        "offset": offset,
+        "size": size,
+        "data": raw.hex(),
+        "filename": path.name,
+    }
+
+@app.post("/hex-save")
+@login_required
+def hex_save():
+    require_csrf()
+    path = current_file()
+    folder = workspace()
+    if not path or not folder:
+        abort(404)
+    try:
+        payload = json.loads(request.form.get("patches", "[]"))
+        if not isinstance(payload, list) or not payload:
+            raise ValueError("لا توجد تعديلات لحفظها.")
+        if len(payload) > 10000:
+            raise ValueError("عدد التعديلات كبير جداً.")
+        patches = []
+        total = 0
+        size = path.stat().st_size
+        for item in payload:
+            if not isinstance(item, dict):
+                raise ValueError("بيانات التعديل غير صالحة.")
+            offset = int(item.get("offset", -1))
+            raw_hex = str(item.get("hex", ""))
+            if not re.fullmatch(r"(?:[0-9a-fA-F]{2})+", raw_hex):
+                raise ValueError("صيغة HEX غير صالحة.")
+            raw = bytes.fromhex(raw_hex)
+            if offset < 0 or offset + len(raw) > size:
+                raise ValueError("عنوان التعديل خارج حدود الملف.")
+            total += len(raw)
+            patches.append((offset, raw))
+        if total > HEX_MAX_PATCH_BYTES:
+            raise ValueError("حجم التعديلات يتجاوز الحد المسموح.")
+        patches.sort(key=lambda x: x[0])
+        for previous, current in zip(patches, patches[1:]):
+            if previous[0] + len(previous[1]) > current[0]:
+                raise ValueError("توجد تعديلات متداخلة.")
+        version = int(session.get("hex_version", 0)) + 1
+        output = folder / f"{path.stem}_HEX_{version}{path.suffix}"
+        shutil.copy2(path, output)
+        with output.open("r+b") as stream:
+            for offset, raw in patches:
+                stream.seek(offset)
+                stream.write(raw)
+        session["filename"] = output.name
+        session["hex_version"] = version
+        record(f"تم حفظ {total} بايت عبر Hex Editor.", "success")
+        return {"ok": True, "filename": output.name, "size": output.stat().st_size,
+                "changed_bytes": total}
+    except (ValueError, TypeError, json.JSONDecodeError) as exc:
+        return {"ok": False, "error": str(exc)}, 400
+    except Exception as exc:
+        return {"ok": False, "error": "تعذر حفظ تعديلات HEX: " + str(exc)[:220]}, 500
+
+@app.get("/hex-search")
+@login_required
+def hex_search():
+    path = current_file()
+    if not path:
+        abort(404)
+    mode = request.args.get("mode", "hex")
+    query = request.args.get("q", "")
+    width = request.args.get("width", "4")
+    endian = request.args.get("endian", "little")
+    try:
+        if mode in ("hex", "hex_constant"):
+            compact = re.sub(r"[\s,:_-]", "", query)
+            if not compact or len(compact) % 2 or not re.fullmatch(r"[0-9a-fA-F]+", compact):
+                raise ValueError("أدخل قيمة HEX صحيحة، مثل: 4D 5A 90.")
+            needle = bytes.fromhex(compact)
+        elif mode == "string":
+            if not query:
+                raise ValueError("أدخل النص المطلوب البحث عنه.")
+            needle = query.encode("utf-8")
+        elif mode in ("dec", "oct"):
+            w = int(width)
+            if w not in (1, 2, 4, 8):
+                raise ValueError("اختر طول 1 أو 2 أو 4 أو 8 بايت.")
+            base = 10 if mode == "dec" else 8
+            value = int(query.strip(), base)
+            needle = value.to_bytes(w, byteorder=endian, signed=False)
+        elif mode in ("float", "double"):
+            import struct
+            fmt = ("<" if endian == "little" else ">") + ("f" if mode == "float" else "d")
+            needle = struct.pack(fmt, float(query))
+        else:
+            raise ValueError("نوع البحث غير معروف.")
+        if not needle:
+            raise ValueError("قيمة البحث فارغة.")
+        hits = []
+        overlap = max(len(needle) - 1, 0)
+        chunk_size = 1024 * 1024
+        position = 0
+        carry = b""
+        with path.open("rb") as stream:
+            while True:
+                block = stream.read(chunk_size)
+                if not block:
+                    break
+                data = carry + block
+                base_offset = position - len(carry)
+                start = 0
+                while len(hits) < 500:
+                    found = data.find(needle, start)
+                    if found < 0:
+                        break
+                    absolute = base_offset + found
+                    if absolute >= 0:
+                        hits.append(absolute)
+                    start = found + 1
+                if len(hits) >= 500:
+                    break
+                carry = data[-overlap:] if overlap else b""
+                position += len(block)
+        return {"ok": True, "matches": hits, "truncated": len(hits) >= 500,
+                "count": len(hits), "needle": needle.hex()}
+    except (ValueError, OverflowError, UnicodeError) as exc:
+        return {"ok": False, "error": str(exc)}, 400
+
+
 @app.get("/file-download/<token>")
 @login_required
 def download_file(token):

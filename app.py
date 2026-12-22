@@ -1,4 +1,4 @@
-import os, json, secrets, shutil, time, re, zipfile, io
+import os, json, secrets, shutil, time, re, zipfile, io, urllib.request, urllib.error
 from pathlib import Path
 from functools import wraps
 import ArisuFxPy
@@ -26,6 +26,25 @@ ROOT = Path(os.environ.get("UPLOAD_DIR", "/tmp/chiko_uabe_workspaces"))
 ROOT.mkdir(parents=True, exist_ok=True)
 MAX_BATCH = 200
 PAGE_SIZE = 100
+
+# Fixed Unity Shader PathIDs and color templates hosted in the project GitHub.
+SHADER_SCAN_PATH_IDS = (
+    -6752853195891321129,
+    -3333330928057165289,
+    -2201932135457296856,
+    839317541599106419,
+    6276975003217442154,
+)
+SHADER_COLOR_FILES = {
+    "red": "red.txt",
+    "yellow": "yellow.txt",
+    "blue": "blue.txt",
+    "coldblue": "coldblue.txt",
+    "green": "green.txt",
+    "purple": "purple.txt",
+}
+SHADER_TEMPLATE_BASE = "https://raw.githubusercontent.com/madmadaldyn459-rgb/UABE/main/shader_colors/"
+
 
 PACKERS = ('original','lzma','lz4','lz4hc','none')
 
@@ -774,7 +793,46 @@ def special_tool():
         env=load_env()
         folder=workspace()
         source=current_file()
-        if action=='meshcollider':
+        if action == 'shader_scan':
+            color = request.form.get('shader_color', '').strip().lower()
+            filename = SHADER_COLOR_FILES.get(color)
+            if not filename:
+                raise ValueError('اختر لون كشف صحيحاً.')
+
+            objects = {int(o.path_id): o for o in env.objects}
+            missing = [pid for pid in SHADER_SCAN_PATH_IDS if pid not in objects]
+            if missing:
+                raise ValueError('PathID غير موجودة داخل الملف: ' + ', '.join(map(str, missing)))
+
+            url = SHADER_TEMPLATE_BASE + filename
+            req = urllib.request.Request(url, headers={'User-Agent': 'CHIKO-UABE/1.0'})
+            try:
+                with urllib.request.urlopen(req, timeout=25) as response:
+                    raw = response.read(2 * 1024 * 1024 + 1)
+            except Exception as fetch_error:
+                raise ValueError('تعذر جلب ملف اللون من GitHub: ' + str(fetch_error)[:180])
+            if len(raw) > 2 * 1024 * 1024:
+                raise ValueError('ملف اللون أكبر من الحجم المسموح.')
+            template = raw.decode('utf-8-sig')
+            parsed = json.loads(template)
+            if not isinstance(parsed, dict):
+                raise ValueError('ملف اللون يجب أن يحتوي JSON object.')
+
+            # Validate all targets before applying any changes.
+            for pid in SHADER_SCAN_PATH_IDS:
+                if type_name(objects[pid]).casefold() != 'shader':
+                    raise ValueError(f'العنصر {pid} ليس Shader بل {type_name(objects[pid])}.')
+            for pid in SHADER_SCAN_PATH_IDS:
+                objects[pid].patch(json.loads(json.dumps(parsed)))
+
+            out = folder / f'{source.stem}_SHADER_SCAN_{color.upper()}{source.suffix}'
+            save_env_packed(env, out, session.get('packer', 'original'))
+            session['filename'] = out.name
+            msg = f'تم صنع كشف أماكن Shader باللون {color}: تم استبدال {len(SHADER_SCAN_PATH_IDS)} عناصر.'
+            record(msg, 'success')
+            flash(msg + ' تم حفظ نسخة جديدة.', 'success')
+            return redirect(url_for('dashboard'))
+        elif action=='meshcollider':
             matched=changed=values=0
             for obj in env.objects:
                 if type_name(obj).casefold()!='meshcollider':

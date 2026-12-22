@@ -35,6 +35,14 @@ SHADER_SCAN_PATH_IDS = (
     839317541599106419,
     6276975003217442154,
 )
+OPTIONAL_SHADER_SCAN_PATH_IDS = (
+    -6752853195891321129,
+    -723329848025175956,
+    -2201932135457296856,
+    -3333330928057165289,
+    6276975003217442154,
+    839317541599106419,
+)
 SHADER_COLOR_FILES = {
     "red": "red.txt",
     "yellow": "yellow.txt",
@@ -793,14 +801,16 @@ def special_tool():
         env=load_env()
         folder=workspace()
         source=current_file()
-        if action == 'shader_scan':
+        if action in ('shader_scan', 'shader_scan_optional'):
             color = request.form.get('shader_color', '').strip().lower()
             filename = SHADER_COLOR_FILES.get(color)
             if not filename:
                 raise ValueError('اختر لون كشف صحيحاً.')
 
+            optional_mode = action == 'shader_scan_optional'
+            target_ids = OPTIONAL_SHADER_SCAN_PATH_IDS if optional_mode else SHADER_SCAN_PATH_IDS
             objects = {int(o.path_id): o for o in env.objects}
-            missing = [pid for pid in SHADER_SCAN_PATH_IDS if pid not in objects]
+            missing = [pid for pid in target_ids if pid not in objects]
             if missing:
                 raise ValueError('PathID غير موجودة داخل الملف: ' + ', '.join(map(str, missing)))
 
@@ -818,17 +828,22 @@ def special_tool():
             if not isinstance(parsed, dict):
                 raise ValueError('ملف اللون يجب أن يحتوي JSON object.')
 
-            # Validate all targets before applying any changes.
-            for pid in SHADER_SCAN_PATH_IDS:
-                if type_name(objects[pid]).casefold() != 'shader':
-                    raise ValueError(f'العنصر {pid} ليس Shader بل {type_name(objects[pid])}.')
-            for pid in SHADER_SCAN_PATH_IDS:
+            # The standard tool targets Shader objects; OPTIONAL targets are not restricted to Shader type.
+            if not optional_mode:
+                for pid in target_ids:
+                    if type_name(objects[pid]).casefold() != 'shader':
+                        raise ValueError(f'العنصر {pid} ليس Shader بل {type_name(objects[pid])}.')
+            for pid in target_ids:
                 objects[pid].patch(json.loads(json.dumps(parsed)))
 
-            out = folder / f'{source.stem}_SHADER_SCAN_{color.upper()}{source.suffix}'
+            mode_name = 'OPTIONAL' if optional_mode else 'STANDARD'
+            prefix = 'OPTIONAL' if optional_mode else 'SHADER_SCAN_STANDARD'
+            out = folder / f'{source.stem}_{prefix}_{color.upper()}{source.suffix}'
             save_env_packed(env, out, session.get('packer', 'original'))
             session['filename'] = out.name
-            msg = f'تم صنع كشف أماكن Shader باللون {color}: تم استبدال {len(SHADER_SCAN_PATH_IDS)} عناصر.'
+            msg = (f'تم تنفيذ OPTIONAL باللون {color}: تم استبدال {len(target_ids)} عناصر.'
+                   if optional_mode else
+                   f'تم صنع كشف أماكن Shader باللون {color}: تم استبدال {len(target_ids)} عناصر.')
             record(msg, 'success')
             flash(msg + ' تم حفظ نسخة جديدة.', 'success')
             return redirect(url_for('dashboard'))

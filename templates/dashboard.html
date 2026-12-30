@@ -71,6 +71,7 @@
    <form method="post" action="{{url_for('download_dump')}}" class="formgrid"><input type="hidden" name="csrf" value="{{csrf}}"><div><label>PathID</label><input name="path_id" inputmode="numeric" placeholder="مثال: 123456789" required></div><div><label>صيغة البيانات</label><select name="format"><option value="json">JSON</option><option value="txt">TXT</option></select></div><div class="form-end"><button class="btn" type="submit">استخراج وتنزيل العنصر</button></div></form>
   </div>
   <div class="tool-card"><h3>استخراج مجموعة عناصر</h3><p class="muted">اختر العناصر بواسطة PathID أو Type أو Name، أو اختر الكل. حدد TXT أو JSON؛ الصيغتان متاحتان لجميع الأنواع. ستحصل على ZIP.</p>
+   <form method="post" action="{{url_for('obb_extract')}}"><input type="hidden" name="csrf" value="{{csrf}}"><button class="btn" type="submit">استخراج ملفات TXT/JSON من OBB</button></form>
    <form method="post" action="{{url_for('export_objects')}}"><input type="hidden" name="csrf" value="{{csrf}}"><div class="formgrid">
     <div><label>طريقة تحديد العناصر</label><select name="scope"><option value="ids">PathID محددة</option><option value="type">حسب Type</option><option value="name">حسب Name</option><option value="all">جميع العناصر</option></select></div>
     <div><label>PathID / Type / Name</label><input name="path_ids" placeholder="PathID: 12345, 67890"><input name="value" placeholder="اكتب Type أو Name" style="margin-top:8px"></div>

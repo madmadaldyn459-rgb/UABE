@@ -177,6 +177,38 @@ def _object_raw_dump(obj):
     return raw
 
 
+def _export_object_with_fallback(obj, outdir, fmt):
+    """Save parsed TXT/JSON; if parsing fails, preserve exact raw object bytes and a report."""
+    pid = int(obj.path_id)
+    obj_name = clean_name(name(obj))
+    object_type = typ(obj)
+    try:
+        content = _object_txt_dump(obj) if fmt == "txt" else _object_json_dump(obj)
+        target = outdir / f"ZYRON_{pid}_{obj_name}.{fmt}"
+        target.write_text(content, encoding="utf-8", errors="surrogateescape")
+        return target, None
+    except Exception as parse_error:
+        log.exception("Parsed object export failed; raw fallback: PathID %s", pid)
+        raw = _object_raw_dump(obj)
+        raw_target = outdir / f"ZYRON_{pid}_{obj_name}.bin"
+        raw_target.write_bytes(raw)
+        report = [
+            "ZYRON UNITY EXTRACTION REPORT v2",
+            f"PathID: {pid}",
+            f"Type: {object_type}",
+            f"Name: {name(obj)}",
+            f"RequestedFormat: {fmt.upper()}",
+            "ParsedExport: FAILED",
+            f"ParserError: {str(parse_error).replace(chr(10), ' ')[:500]}",
+            f"RawExport: SUCCESS",
+            f"RawBytes: {len(raw)}",
+            "Note: BIN contains the original serialized bytes for this Unity object.",
+        ]
+        report_target = outdir / f"ZYRON_{pid}_{obj_name}_REPORT.txt"
+        report_target.write_text("\n".join(report) + "\n", encoding="utf-8")
+        return raw_target, report_target
+
+
 def current_asset():
     p=workdir()/"current.unity"
     if not p.is_file(): raise ValueError("ارفع ملف Unity أولاً.")
@@ -271,6 +303,7 @@ def extract():
         env = ArisuFxPy.load(str(current_asset()))
         objmap = {int(o.path_id): o for o in env.objects}
         out = workdir() / "exports"
+        shutil.rmtree(out, ignore_errors=True)
         out.mkdir(exist_ok=True)
         made = []
         failed = []
@@ -280,31 +313,18 @@ def extract():
                 failed.append(f"{pid}: PathID غير موجود")
                 continue
             try:
-                if fmt == "txt":
-                    content = _object_txt_dump(obj)
-                else:
-                    content = _object_json_dump(obj)
-                target = out / f"ZYRON_{pid}_{clean_name(name(obj))}.{fmt}"
-                target.write_text(content, encoding="utf-8", errors="surrogateescape")
+                target, report = _export_object_with_fallback(obj, out, fmt)
                 made.append(target)
+                if report:
+                    made.append(report)
+                    failed.append(
+                        f"{pid} ({typ(obj)}): تعذّر التحليل؛ أُرفق BIN الخام وتقرير الخطأ."
+                    )
             except Exception as item_error:
-                # A damaged/unsupported typetree must not block extraction of the
-                # object's original serialized bytes. Keep a raw .bin in the ZIP.
-                log.exception("Parsed export failed; trying raw export: PathID %s", pid)
-                try:
-                    raw = _object_raw_dump(obj)
-                    target = out / f"ZYRON_{pid}_{clean_name(name(obj))}.bin"
-                    target.write_bytes(raw)
-                    made.append(target)
-                    failed.append(
-                        f"{pid} ({typ(obj)}): تعذّر TXT/JSON، تم حفظ البيانات الخام BIN. "
-                        f"سبب التحليل: {str(item_error)[:120]}"
-                    )
-                except Exception as raw_error:
-                    log.exception("Raw export failed: PathID %s", pid)
-                    failed.append(
-                        f"{pid} ({typ(obj)}): فشل TXT/JSON وBIN: {str(raw_error)[:150]}"
-                    )
+                log.exception("Object export failed completely: PathID %s", pid)
+                failed.append(
+                    f"{pid} ({typ(obj)}): فشل TXT/JSON وBIN: {str(item_error)[:180]}"
+                )
         del env
         env = None
         gc.collect()
@@ -727,21 +747,22 @@ def mass_scope():
         if len(selected)>5000:
             raise ValueError("عدد العناصر يتجاوز حد 5000.")
         outdir=workdir()/"scope"
+        shutil.rmtree(outdir, ignore_errors=True)
         outdir.mkdir(exist_ok=True)
         if action=="extract":
             made=[]; skipped=[]
             for o in selected:
                 try:
-                    if fmt=="txt":
-                        content=_object_txt_dump(o)
-                    else:
-                        content=_object_json_dump(o)
-                    q=outdir/f"ZYRON_{int(o.path_id)}_{clean_name(name(o))}.{fmt}"
-                    q.write_text(content,encoding="utf-8",errors="surrogateescape")
+                    q, report = _export_object_with_fallback(o, outdir, fmt)
                     made.append(q)
+                    if report:
+                        made.append(report)
+                        skipped.append(
+                            f"{int(o.path_id)} ({typ(o)}): تعذّر التحليل؛ أُرفق BIN الخام وتقرير الخطأ."
+                        )
                 except Exception as item_error:
-                    log.exception("Mass scope export item failed: PathID %s", o.path_id)
-                    skipped.append(f"{int(o.path_id)} ({typ(o)}): {str(item_error)[:140]}")
+                    log.exception("Mass scope export failed completely: PathID %s", o.path_id)
+                    skipped.append(f"{int(o.path_id)} ({typ(o)}): فشل TXT/JSON وBIN: {str(item_error)[:160]}")
             del env; env=None; gc.collect()
             if not made:
                 details=" | ".join(skipped[:6])

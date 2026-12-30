@@ -1,7 +1,8 @@
-import os, json, secrets, shutil, time, re, zipfile, io, urllib.request, urllib.error
+import base64, os, json, secrets, shutil, time, re, zipfile, io, urllib.request, urllib.error
 from pathlib import Path
 from functools import wraps
 import ArisuFxPy
+import unity_decode
 # ArisuFxPy documents this switch as the safe fallback when its C typetree
 # reader fails on serialized Unity objects (for example Texture2D).
 try:
@@ -100,27 +101,49 @@ def save_env_packed(env, output, packer='original'):
 
 def _clean_name(s): return re.sub(r'[^A-Za-z0-9._-]+','_',str(s))[:80] or 'object'
 
+def _read_for_export(obj):
+    """يرجع (data, partial). لا يوقف الاستخراج إذا فشل تحليل الـ typetree."""
+    try:
+        data=obj.parse_as_dict()
+        if isinstance(data,dict):
+            return data,False
+    except Exception as exc:
+        error=str(exc)
+    else:
+        error='typetree غير مدعوم'
+    data=unity_decode.decode(type_name(obj),obj.get_raw_data())
+    if data is not None:
+        data['__READ_ONLY__']=True
+        return data,False
+    try:
+        data=obj.parse_as_dict(check_read=False)
+    except Exception:
+        data=None
+    if not isinstance(data,dict):
+        data={}
+    data['__PARTIAL__']=error[:200]
+    data['__raw_base64__']=base64.b64encode(obj.get_raw_data()).decode('ascii')
+    return data,True
+
 def _export_object(obj, fmt, out):
     typ=type_name(obj)
     pid=int(obj.path_id)
     name=obj_name(obj)
+    content=None
+    suffix=''
     if fmt=='txt' and typ=='TextAsset':
-        asset=obj.parse_as_object()
-        val=getattr(asset,'m_Script',None)
-        if val is None:
-            raise ValueError('m_Script غير موجود في TextAsset.')
-        content=val.decode('utf-8','surrogateescape') if isinstance(val,(bytes,bytearray)) else str(val)
-    else:
-        # TXT for non-TextAsset objects intentionally contains the complete
-        # editable typetree as readable, indented JSON syntax. Keeping the body
-        # JSON-compatible also allows the existing TXT replacement route to
-        # round-trip the values without losing their native types.
-        data=obj.parse_as_dict()
-        if not isinstance(data,dict):
-            raise ValueError(f'تعذّر قراءة Typetree للعنصر {typ} (PathID {pid}).')
+        try:
+            val=getattr(obj.parse_as_object(),'m_Script',None)
+        except Exception:
+            val=None
+        if val is not None:
+            content=val.decode('utf-8','surrogateescape') if isinstance(val,(bytes,bytearray)) else str(val)
+    if content is None:
+        data,partial=_read_for_export(obj)
+        suffix='_PARTIAL' if partial else ''
         content=json.dumps(data,ensure_ascii=False,indent=4,default=str)
-    path=Path(out)/f'CHIKO_{pid}_{_clean_name(name)}.{fmt}'
-    # surrogateescape يعيد البايتات غير المتوافقة مع UTF-8 كما كانت بدل إيقاف الاستخراج
+    path=Path(out)/f'CHIKO_{pid}_{_clean_name(name)}{suffix}.{fmt}'
+    # surrogateescape يعيد البايتات غير المتوافقة مع UTF-8 كما كانت
     path.write_bytes(content.encode('utf-8','surrogateescape'))
     return path
 
@@ -137,6 +160,8 @@ def _patch_object(obj, content, fmt, filename='replacement'):
         raise ValueError(f'{filename}: JSON غير صالح عند السطر {e.lineno}: {e.msg}')
     if not isinstance(data,dict):
         raise ValueError('يجب أن يكون JSON من نوع object.')
+    if '__PARTIAL__' in data or '__READ_ONLY__' in data:
+        raise ValueError('هذا استخراج جزئي ولا يمكن استعماله للاستبدال لأنه قد يتلف الملف.')
     obj.patch(data)
 
 def _parse_ids(s):
@@ -414,7 +439,7 @@ def object_view(path_id):
         if obj is None:
             raise ValueError("PathID غير موجود.")
         typ = type_name(obj)
-        data = obj.parse_as_dict()
+        data, _ = _read_for_export(obj)
         if not isinstance(data, dict):
             raise ValueError("هذا النوع لا يرجع بيانات قابلة للتحرير.")
         edit_text_json = json.dumps(data, ensure_ascii=False, indent=2, default=str)

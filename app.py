@@ -812,6 +812,26 @@ def direct_replace():
         flash('فشل الاستبدال: '+str(e)[:300],'error')
         return redirect(url_for('dashboard'))
 
+@app.post('/delete-objects')
+@login_required
+def delete_objects():
+    require_csrf()
+    try:
+        source=current_file()
+        if not source:
+            raise ValueError('ارفع ملف Unity أولاً.')
+        ids=[int(x) for x in request.form.get('path_ids','').split(',') if x.strip()]
+        if not ids:
+            raise ValueError('حدد PathID واحدة على الأقل.')
+        data,gone=unity_decode.delete(Path(source).read_bytes(),ids)
+        out=workspace()/('MODDED_'+Path(source).name.replace('MODDED_',''))
+        out.write_bytes(data)
+        record(f'حذف {len(gone)} عنصر: '+', '.join(map(str,sorted(gone)))[:250],'success')
+        return download_response(out)
+    except Exception as e:
+        flash('فشل الحذف: '+str(e)[:300],'error')
+        return redirect(url_for('dashboard'))
+
 @app.post('/replace-pairs')
 @login_required
 def replace_pairs_web():

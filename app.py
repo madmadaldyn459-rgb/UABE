@@ -113,7 +113,7 @@ def _read_for_export(obj):
         error='typetree غير مدعوم'
     data=unity_decode.decode(type_name(obj),obj.get_raw_data())
     if data is not None:
-        data['__READ_ONLY__']=True
+        data['__CHIKO__']=True
         return data,False
     try:
         data=obj.parse_as_dict(check_read=False)
@@ -160,8 +160,8 @@ def _patch_object(obj, content, fmt, filename='replacement'):
         raise ValueError(f'{filename}: JSON غير صالح عند السطر {e.lineno}: {e.msg}')
     if not isinstance(data,dict):
         raise ValueError('يجب أن يكون JSON من نوع object.')
-    if '__PARTIAL__' in data or '__READ_ONLY__' in data:
-        raise ValueError('هذا استخراج جزئي ولا يمكن استعماله للاستبدال لأنه قد يتلف الملف.')
+    if '__PARTIAL__' in data or '__CHIKO__' in data:
+        raise ValueError('استعمل زر «استبدال حقيقي» لهذا الملف.')
     obj.patch(data)
 
 def _parse_ids(s):
@@ -782,6 +782,34 @@ def obb_extract():
         return download_response(out)
     except Exception as e:
         flash('فشل الاستخراج: '+str(e)[:300],'error')
+        return redirect(url_for('dashboard'))
+
+@app.post('/direct-replace')
+@login_required
+def direct_replace():
+    """استبدال مباشر في بايتات الملف دون حفظ المكتبة."""
+    require_csrf()
+    try:
+        source=current_file()
+        if not source:
+            raise ValueError('ارفع ملف Unity أولاً.')
+        files=[f for f in request.files.getlist('files') if f.filename]
+        if not files:
+            raise ValueError('اختر ملف JSON واحداً على الأقل.')
+        data=Path(source).read_bytes()
+        for f in files:
+            doc=json.loads(f.read().decode('utf-8-sig','surrogateescape'))
+            match=re.search(r'CHIKO_(-?\d+)_',f.filename) or re.search(r'PathID_(-?\d+)',f.filename)
+            pid=doc.get('PathID') if 'data' in doc else (int(match.group(1)) if match else None)
+            if pid is None:
+                raise ValueError(f'{f.filename}: أبق اسم الملف كما استخرجته (CHIKO_رقم_...).')
+            data=unity_decode.replace(data,int(pid),doc.get('data',doc))
+        out=workspace()/('MODDED_'+Path(source).name.replace('MODDED_',''))
+        out.write_bytes(data)
+        record(f'استبدال حقيقي لـ {len(files)} عنصر.','success')
+        return download_response(out)
+    except Exception as e:
+        flash('فشل الاستبدال: '+str(e)[:300],'error')
         return redirect(url_for('dashboard'))
 
 @app.post('/replace-pairs')

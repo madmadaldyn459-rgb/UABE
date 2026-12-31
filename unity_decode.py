@@ -145,58 +145,25 @@ def replace(d,pid,new):
     return bytes(out)
 
 def delete(d,pids):
-    """يحذف عناصر من الملف وينظف المراجع إليها. يرجع (الملف الجديد, مجموعة المحذوف)."""
+    """يحذف العناصر المحددة فقط. بيانات العناصر الأخرى تنسخ بايتا ببايت."""
     base,objs=table(d)
-    missing=set(pids)-set(objs)
-    if missing: raise ValueError(f'PathID غير موجود: {sorted(missing)}')
-    dec={p:decode(o['type'],d[o['start']:o['start']+o['size']]) for p,o in objs.items()}
     gone=set(pids)
-    local=lambda ref: ref['m_PathID'] if ref['m_FileID']==0 else None
-    # حذف GameObject أو Transform يشمل الكائن ومكوناته وأبناءه
-    while True:
-        before=len(gone)
-        for p in list(gone):
-            t,v=objs[p]['type'],dec[p]
-            if v is None: continue
-            if t=='Transform':
-                gone.add(local(v['m_GameObject']))
-                gone.update(local(c) for c in v['m_Children'])
-            elif t=='GameObject':
-                gone.update(local(c) for c in v['m_Component'])
-        gone&=set(objs)
-        if len(gone)==before: break
+    missing=gone-set(objs)
+    if missing: raise ValueError(f'PathID غير موجود: {sorted(missing)}')
     if len(gone)==len(objs): raise ValueError('لا يمكن حذف كل العناصر.')
-    null={'m_FileID':0,'m_PathID':0}
-    dead=lambda r: local(r) in gone
-    blobs={}
-    for p,o in objs.items():
-        if p in gone: continue
-        v=dec[p]; t=o['type']; old=d[o['start']:o['start']+o['size']]
-        if v is None or encode(t,v,v)!=old:
-            # نوع غير مدعوم: ننسخه كما هو، ونرفض إن وجدنا فيه مرجعا لمحذوف
-            used=[g for g in gone if struct.pack('<iq',0,g) in old]
-            if used: raise ValueError(f'PathID {p} (النوع {t}) يشير إلى {used[:5]}، احذفه معها أو لا تحذفها.')
-            blobs[p]=old; continue
-        new=dict(v)
-        for key,val in v.items():
-            if key in ('m_Component','m_Children'): new[key]=[r for r in val if not dead(r)]
-            elif isinstance(val,dict) and 'm_PathID' in val and dead(val): new[key]=null
-        blobs[p]=encode(t,new,v)
-    out=bytearray(d[:base]); body=bytearray()
+    step=math.gcd(16,*[o['start']-base for o in objs.values()])   # محاذاة الملف الأصلي
     first=min(o['entry'] for o in objs.values())-8
     end_table=max(o['entry'] for o in objs.values())+16
-    entries=bytearray()
-    step=math.gcd(16,*[o['start']-base for o in objs.values()])   # محاذاة الملف الأصلي
+    entries,body=bytearray(),bytearray()
     for p,o in sorted(objs.items(),key=lambda kv:kv[1]['entry']):
         if p in gone: continue
         body.extend(bytes(-len(body)%step))
         e=bytearray(d[o['entry']-8:o['entry']+16])
-        struct.pack_into('<qI',e,8,len(body),len(blobs[p]))
-        entries+=e; body+=blobs[p]
+        struct.pack_into('<q',e,8,len(body))
+        entries+=e; body+=d[o['start']:o['start']+o['size']]
     meta_end=48+struct.unpack_from('>I',d,20)[0]
     meta=d[48:first-4]+struct.pack('<i',len(objs)-len(gone))+entries+d[end_table:meta_end]
-    out[48:base]=meta+bytes(base-48-len(meta))   # مكان البيانات لا يتغير
-    out+=body
+    out=bytearray(d[:48])+meta+bytes(base-48-len(meta))+body
     struct.pack_into('>I',out,20,len(meta))
     struct.pack_into('>q',out,24,len(out))
     return bytes(out),gone

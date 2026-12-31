@@ -215,3 +215,5 @@ document.addEventListener('DOMContentLoaded',()=>{
   updateFile();
  }
 });
+
+document.getElementById('selectedDeleteForm')?.addEventListener('submit',e=>{const ids=[...document.querySelectorAll('.path-check:checked')].map(c=>c.value);e.target.querySelector('input[name=path_ids]').value=ids.join(',');});

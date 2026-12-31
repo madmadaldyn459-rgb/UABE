@@ -150,8 +150,6 @@ def delete(d,pids):
     missing=set(pids)-set(objs)
     if missing: raise ValueError(f'PathID غير موجود: {sorted(missing)}')
     dec={p:decode(o['type'],d[o['start']:o['start']+o['size']]) for p,o in objs.items()}
-    bad=[p for p,v in dec.items() if v is None]
-    if bad: raise ValueError(f'لا يمكن الحذف بأمان: عناصر غير مدعومة {bad[:5]}')
     gone=set(pids)
     local=lambda ref: ref['m_PathID'] if ref['m_FileID']==0 else None
     # حذف GameObject أو Transform يشمل الكائن ومكوناته وأبناءه
@@ -159,6 +157,7 @@ def delete(d,pids):
         before=len(gone)
         for p in list(gone):
             t,v=objs[p]['type'],dec[p]
+            if v is None: continue
             if t=='Transform':
                 gone.add(local(v['m_GameObject']))
                 gone.update(local(c) for c in v['m_Children'])
@@ -173,7 +172,11 @@ def delete(d,pids):
     for p,o in objs.items():
         if p in gone: continue
         v=dec[p]; t=o['type']; old=d[o['start']:o['start']+o['size']]
-        if encode(t,v,v)!=old: raise ValueError(f'PathID {p}: بنية غير مطابقة.')
+        if v is None or encode(t,v,v)!=old:
+            # نوع غير مدعوم: ننسخه كما هو، ونرفض إن وجدنا فيه مرجعا لمحذوف
+            used=[g for g in gone if struct.pack('<iq',0,g) in old]
+            if used: raise ValueError(f'PathID {p} (النوع {t}) يشير إلى {used[:5]}، احذفه معها أو لا تحذفها.')
+            blobs[p]=old; continue
         new=dict(v)
         for key,val in v.items():
             if key in ('m_Component','m_Children'): new[key]=[r for r in val if not dead(r)]
